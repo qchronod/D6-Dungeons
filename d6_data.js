@@ -84,12 +84,13 @@ catalog: [
   { id: "sh_parchment", cat: "shop", shopPool: true, title: "Parchment, Quill & Ink", slots: 1, price: 17, desc: "5 sheets of parchment with writing kit." },
 
   { id: "sh_antidote", cat: "shop", shopPool: true, consumableType: "antidote", title: "Antidote", slots: 1, price: 25, desc: "Drink: Clears Poison and grants +2 Spirit vs. poison for 5 turns." },
-  { id: "sh_holy_water", cat: "shop", stackable: true, defaultQty: 1, maxStack: 6, isHolyWater: true, slots: 1, price: 25, desc: "Ranged/thrown attack using Spirit (instead of Reflexes) vs. Unholy/Undead (2d6 dmg, half on miss) or cleanses a curse." },
+  { id: "sh_holy_water", cat: "shop", stackable: true, defaultQty: 1, maxStack: 6, isHolyWater: true, title: "Holy Water", slots: 1, price: 25, desc: "Ranged/thrown attack using Spirit (instead of Reflexes) vs. Unholy/Undead (2d6 dmg, half on miss) or cleanses a curse." },
   { id: "sh_potion", cat: "shop", shopPool: true, consumableType: "heal", title: "Healing Potion", slots: 1, price: 75, desc: "Drink: Restores 1d6+1 HP." },
   { id: "pot_venom", cat: "shop", shopPool: false, consumableType: "venom", title: "Blade Venom", slots: 1, price: 35, desc: "Coat weapon: Next 3 weapon hits deal +2 poison dmg." },
   { id: "pot_nightvis", cat: "shop", shopPool: true, consumableType: "nightvis", grantsVision: true, title: "Night Vision Tonic", slots: 1, price: 80, desc: "Drink: See in pitch darkness up to 9 sq (45 ft) for 10 turns." },
   { id: "pot_spiritward", cat: "shop", shopPool: false, consumableType: "spiritward", title: "Spirit Ward Elixir", slots: 1, price: 50, desc: "Drink: +2 Spirit and immune to possession for 10 turns." },
   { id: "pot_swiftness", cat: "shop", shopPool: false, consumableType: "swiftness", title: "Draught of Swiftness", slots: 1, price: 65, desc: "Drink: +2 MV for 3 turns." },
+  { id: "pot_bloodthirst", cat: "shop", shopPool: false, consumableType: "bloodthirst", title: "Bloodthirst Potion", slots: 1, price: 35, desc: "Gives +1 dmg and -2 Spirit for 4 turns." },
   { id: "pot_volatile", cat: "shop", shopPool: false, consumableType: "volatile", title: "Volatile Flask", slots: 1, price: 25, desc: "Throw within 4 sq (20 ft) (Reflexes check): Explodes for 1d6+1 fire/acid dmg." },
 
   // Alchemy Ingredients & Organic Drops
@@ -100,7 +101,7 @@ catalog: [
   { id: "ing_bone", cat: "shop", shopPool: false, isIngredient: true, title: "Glowing Bone", slots: 1, price: 16, desc: "Faintly humming spirit-bone. Combine 2 ingredients to brew a potion." },
   { id: "ing_ectoplasm", cat: "shop", shopPool: false, isIngredient: true, title: "Jar of Ectoplasm", slots: 1, price: 38, desc: "Cold spectral residue. Combine 2 ingredients to brew a potion." },
   { id: "ing_dust", cat: "shop", shopPool: true, isIngredient: true, title: "Pouch of Magical Dust", slots: 1, price: 60, desc: "Shimmering arcane powder. Combine 2 ingredients to brew a potion." },
-  { id: "ing_fang", cat: "shop", shopPool: false, isIngredient: true, title: "Fang of a Small Creature", slots: 1, price: 4, desc: "Sharp animal fang. Combine 2 ingredients to brew a potion."},
+  { id: "ing_fang", cat: "misc", shopPool: false, isIngredient: true, title: "Monster Fang", slots: 1, price: 4, desc: "Sharp animal fang. Combine 2 ingredients to brew a potion." },
   
   // Equippable Trinkets
   { id: "tr_locket_c", cat: "trinket", shopPool: false, title: "Corroded Locket", slots: 1, price: 14, desc: "Tarnished locket found in the dark." },
@@ -118,16 +119,17 @@ catalog: [
   { id: "misc_map_local", cat: "misc", shopPool: false, title: "Local Map", slots: 1, price: 40, desc: "A map of one of the local towns, but the markings are in a code."},
   { id: "misc_map_great", cat: "misc", shopPool: false, title: "Old Map", slots: 1, price: 100, desc: "An old tattered map that says it leads to a great treasure."},
   { id: "misc_key_iron", cat: "misc", shopPool: false, title: "Iron Key", slots: 1, price: 17, desc: "A keyring with a single iron key on it. What's it for?" },
-  { id: "misg_key_gold", cat: "misc", shopPoolL: false, title: "Gold Key", slots: 1, price: 43, desc: "Fancy key made of Gold with a small gem on the handle." }
+  { id: "misc_key_gold", cat: "misc", shopPool: false, title: "Gold Key", slots: 1, price: 43, desc: "Fancy key made of Gold with a small gem on the handle." },
+  { id: "misc_feathers_hide", cat: "misc", shopPool: false, title: "Bundle of Feathers / Hide", slots: 1, price: 11, desc: "Feathers and hide gathered from a beast." }
 ],
   
 alchemyRecipes: [
   { id: "rec_heal", isStarter: true, ingredients: ["ing_alch", "ing_mushroom"], resultId: "sh_potion", name: "Healing Potion (1d6+1 HP)" },
   { id: "rec_venom", isStarter: false, ingredients: ["ing_alch", "ing_blood"], resultId: "pot_venom", name: "Blade Venom (+2 dmg, 3 hits)" },
   { id: "rec_night", isStarter: false, ingredients: ["ing_ectoplasm", "ing_dust"], resultId: "pot_nightvis", name: "Night Vision Tonic (9 sq, 10t)" },
-  { id: "rec_ward", isStarter: false, ingredients: ["sh_holywater", "ing_bone"], resultId: "pot_spiritward", name: "Spirit Ward Elixir (+2 Spirit, 10t)" },
+  { id: "rec_ward", isStarter: false, ingredients: ["sh_holy_water", "ing_bone"], resultId: "pot_spiritward", name: "Spirit Ward Elixir (+2 Spirit, 10t)" },
   { id: "rec_swift", isStarter: false, ingredients: ["ing_dust", "ing_mushroom"], resultId: "pot_swiftness", name: "Draught of Swiftness (+2 MV, 3t)" },
-  { id: "red_blood", isStarter: false, ingredients: ["ing_fang", "ing_blood"], resultId: "pot_bloodthirst", name: "Bloodthirst Potion (+1 dmg, -2 Spirit, 4t)" },
+  { id: "rec_blood", isStarter: false, ingredients: ["ing_fang", "ing_blood"], resultId: "pot_bloodthirst", name: "Bloodthirst Potion (+1 dmg, -2 Spirit, 4t)" },
 ],
 
 traps: [
@@ -167,10 +169,10 @@ monsterTraits: [
 
 lootTiers: {
 1: [
-  { text: "Monster Fang", gp: 4, kind: "misc", beastOnly: true , catalogid: "ing_fang" },
+  { text: "Monster Fang", gp: 4, kind: "misc", beastOnly: true, catalogId: "ing_fang" },
   { text: "Cookable Beast Meat", gp: 7, kind: "misc", beastOnly: true, catalogId: "ing_meat" },
   { text: "Vial of Animal Blood", gp: 9, kind: "misc", beastOnly: true, catalogId: "ing_blood" },
-  { text: "Bundle of Feathers / Hide", gp: 11, kind: "misc", beastOnly: true },
+  { text: "Bundle of Feathers / Hide", gp: 11, kind: "misc", beastOnly: true, catalogId: "misc_feathers_hide" },
   { text: "Tattered Leather Hat", gp: 5, kind: "gear", catalogId: "arm_hat" },
   { text: "Alchemical Ingredient", gp: 6, kind: "misc", catalogId: "ing_alch" },
   { text: "Cave Mushroom", gp: 8, kind: "misc", catalogId: "ing_mushroom" },
@@ -197,7 +199,7 @@ lootTiers: {
   { text: "Antidote Vial (+2 Spirit vs. Poison)", gp: 25, kind: "gear", catalogId: "sh_antidote" },
   { text: "Quiver of Arrows / Bolts (x12)", gp: 28, kind: "gear", catalogId: "sh_arrows" },
   { text: "Leather Cuirass (1 Hit)", gp: 28, kind: "gear", catalogId: "arm_light" },
-  { text: "Flask of Holy Water (x4)", gp: 30, kind: "gear", catalogId: "sh_holywater" },
+  { text: "Flask of Holy Water", gp: 30, kind: "gear", catalogId: "sh_holy_water" },
   { text: "Healing Potion (1d6+1 HP)", gp: 75, kind: "gear", catalogId: "sh_potion" }
 ],
 3: [
@@ -209,4 +211,5 @@ lootTiers: {
   { text: "Enchanted Longsword (+1 dmg)", gp: 150, kind: "gear", catalogId: "w_ench_sword" },
   { text: "Random Level 3+ Spell Scroll", gp: 160, kind: "gear", randomAdvancedSpell: true }
 ]
+}
 };

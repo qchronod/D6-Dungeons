@@ -708,9 +708,9 @@
     function generateMerchant() {
       const tier = document.getElementById("merchantTier").value;
       const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
-      let pool = GAME.catalog.filter(i => i.shopPool && !i.alwaysStocked && (i.minLevel || 1) <= Math.max(level, tier === "arcane" ? 3 : level));
+      let pool = GAME.catalog.filter(i => (i.shopPool || i.cat === "misc") && !i.alwaysStocked && (i.minLevel || 1) <= Math.max(level, tier === "arcane" ? 3 : level));
       if (tier === "peddler") pool = pool.filter(i => i.price <= 60);
-      if (tier === "arcane") pool = pool.filter(i => i.cat === "spell" || i.isIngredient || i.cat === "trinket" || i.price >= 30);
+      if (tier === "arcane") pool = pool.filter(i => i.cat === "spell" || i.isIngredient || i.cat === "trinket" || i.cat === "misc" || i.price >= 30);
 
       const count = tier === "peddler" ? 4 : tier === "town" ? 6 : 7;
       const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, count);

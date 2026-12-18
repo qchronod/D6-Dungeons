@@ -1792,6 +1792,10 @@
         addActiveEffect({ key: "pot_swiftness", label: "Swiftness (+2 MV)", turns: 3, mvMod: 2 });
         state.items.splice(idx, 1);
         pushHistory(`💨 Draught of Swiftness: +2 MV for 3t.`);
+      } else if (item.consumableType === "bloodthirst") {
+        addActiveEffect({ key: "pot_bloodthirst", label: "Bloodthirst (+1 dmg, -2 Spirit)", turns: 4, isDebuff: true, attrMod: { Spirit: -2 }, dmgMod: 1 });
+        state.items.splice(idx, 1);
+        pushHistory(`🩸 Bloodthirst Potion: +1 dmg and -2 Spirit for 4t.`);
       } else if (item.consumableType === "volatile") {
         const splash = d6() + 1;
         state.items.splice(idx, 1);
@@ -1984,7 +1988,7 @@
       let bonusHP = 0, bonusMV = 0, bonusDmg = 0, undeadBonus = 0, mvMult = 1, isJinxed = false;
 
       state.items.forEach(it => {
-        if (it.id === "tr_holy_sym" && it.equipped) {
+        if (it.id === "tr_holy_neck" && it.equipped) {
           effAttrs.Spirit = Math.min(18, effAttrs.Spirit + 1);
         }
         if (it.cat === "trinket" && it.equipped && it.effectId) {
@@ -2005,6 +2009,7 @@
 
       (state.activeEffects || []).forEach(ef => {
         if (ef.mvMod) bonusMV += ef.mvMod;
+        if (ef.dmgMod) bonusDmg += ef.dmgMod;
         if (ef.mvMult && ef.mvMult > mvMult) mvMult = ef.mvMult;
         if (ef.undeadDmgBonus) undeadBonus = Math.max(undeadBonus, ef.undeadDmgBonus);
         if (ef.attrMod) {

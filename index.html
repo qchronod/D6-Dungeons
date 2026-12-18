@@ -752,7 +752,7 @@
             <button class="cat-pill" onclick="filterDrawer('spell', this)">Spells</button>
             <button class="cat-pill" onclick="filterDrawer('shop', this)">Gear/Alch</button>
             <button class="cat-pill" onclick="filterDrawer('trinket', this)">Trinkets</button>
-            <button class="cat-pill" onclick="filterDrawer('misc', this)">Trinkets</button>
+            <button class="cat-pill" onclick="filterDrawer('misc', this)">Misc</button>
           </div>
 
           <div class="drawer-list" id="drawerList"></div>
@@ -2357,12 +2357,12 @@
         } else if (it.cat === "spell") {
           cardClasses.push(`card-spell-${it.school}`);
           if ((it.minLevel || 1) >= 3) cardClasses.push("master-spell");
-        } else if (it.cat === "trinket") {
+        } else if (it.cat === "trinket" || it.cat === "misc") {
           cardClasses.push(isKnownCursed ? "card-cursed" : "card-trinket");
           if (!it.equipped) cardClasses.push("unequipped");
         } else if (it.cat === "gold") {
           cardClasses.push("card-gold");
-        }
+        } 
 
         let dynamicDesc = escapeHTML(it.desc);
         if (it.cat === "weapon") {

@@ -1,0 +1,16 @@
+{
+  "title": "D6 Dungeons",
+  "description": "A place for your D6 dungeon adventures. Update this text and the adventures below in data.json.",
+  "adventures": [
+    {
+      "name": "The Sunken Gate",
+      "description": "A sample adventure entry. Replace it with your own dungeon, hook, or campaign details.",
+      "difficulty": "Sample adventure"
+    },
+    {
+      "name": "The Ember Vault",
+      "description": "Add, remove, or edit adventure entries here. The webpage reads this file automatically.",
+      "difficulty": "Sample adventure"
+    }
+  ]
+}

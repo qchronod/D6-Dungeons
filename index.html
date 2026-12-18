@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17131f">
+    <meta name="description" content="Explore D6 Dungeons adventures.">
+    <title>D6 Dungeons</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="D6 Dungeons home">D6 <span>Dungeons</span></a>
+      <p class="tagline">Adventures await beyond the next door.</p>
+    </header>
+    <main class="page-content">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Your next adventure starts here</p>
+        <h1 id="page-title">D6 Dungeons</h1>
+        <p id="page-description" class="description">Loading adventures...</p>
+      </section>
+      <section aria-labelledby="adventures-title">
+        <div class="section-heading">
+          <h2 id="adventures-title">Adventures</h2>
+          <span id="adventure-count" class="count" aria-live="polite"></span>
+        </div>
+        <div id="adventures" class="adventure-grid" aria-live="polite">
+          <p class="message">Loading adventures...</p>
+        </div>
+      </section>
+      <p id="error-message" class="error" role="alert" hidden></p>
+    </main>
+    <footer class="site-footer">Made for curious adventurers.</footer>
+  </body>
+</html>

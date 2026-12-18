@@ -1,36 +1,2903 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17131f">
-    <meta name="description" content="Explore D6 Dungeons adventures.">
-    <title>D6 Dungeons</title>
-    <link rel="stylesheet" href="./styles.css">
-    <script src="./app.js" defer></script>
-  </head>
-  <body>
-    <header class="site-header">
-      <a class="brand" href="./" aria-label="D6 Dungeons home">D6 <span>Dungeons</span></a>
-      <p class="tagline">Adventures await beyond the next door.</p>
-    </header>
-    <main class="page-content">
-      <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">Your next adventure starts here</p>
-        <h1 id="page-title">D6 Dungeons</h1>
-        <p id="page-description" class="description">Loading adventures...</p>
-      </section>
-      <section aria-labelledby="adventures-title">
-        <div class="section-heading">
-          <h2 id="adventures-title">Adventures</h2>
-          <span id="adventure-count" class="count" aria-live="polite"></span>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D6 Dungeons V2.3 — Player Character Sheet</title>
+  <!-- External data file (optional if you paste d6_data.js into the EMBEDDED DATA ZONE below) -->
+  <script src="d6_data.js"></script>
+  <style>
+    :root {
+      --bg: #ece7dc;
+      --card: #fdfbf7;
+      --ink: #1e1c1a;
+      --muted: #5c564e;
+      --accent: #8b2635;
+      --border: #bfb6a4;
+      --slot-bg: #f4efe6;
+      --slot-2-bg: #ebe2d3;
+      --gold: #c28b19;
+      --heal-green: #26734d;
+      --util-blue: #255c8a;
+      --off-black: #1d1e20;
+      --alch-purple: #6b3fa0;
+      --trinket-teal: #1d6f72;
+      --light-amber: #b7791f;
+    }
+    * { box-sizing: border-box; font-family: "Georgia", "Times New Roman", serif; }
+    .sans { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body { margin: 0; padding: 18px; background: var(--bg); color: var(--ink); transition: background 0.25s, color 0.25s; }
+
+    .layout {
+      max-width: 1220px; margin: 0 auto;
+      display: grid; grid-template-columns: 365px minmax(0, 1fr); gap: 20px; align-items: start;
+    }
+    .left-col, .sidebar, .sheet, .top-grid, .attr-grid, .vitals-grid, .inv-grid, .traits-list {
+      min-width: 0;
+    }
+    .attr-card, .vital-card, .item-card, .trait-pill {
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+    @media (max-width: 940px) {
+      .layout { grid-template-columns: 1fr; }
+      .sheet { order: -1; }
+      .left-col { order: 1; }
+    }
+
+    .left-col { display: flex; flex-direction: column; gap: 14px; }
+
+    .sidebar {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); color: #1e1c1a;
+    }
+    .tab-bar {
+      display: grid; grid-template-columns: 1fr 1fr; background: #e5dfd3; border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 11px 8px; border: none; background: transparent; font-weight: 800;
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
+      color: #5c564e; cursor: pointer; border-bottom: 3px solid transparent;
+    }
+    .tab-btn.active { background: #fff; color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-content { padding: 15px; display: none; }
+    .tab-content.active { display: block; }
+
+    .history-panel {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); color: #1e1c1a;
+    }
+    .history-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.76rem; font-weight: 900; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--accent); margin-bottom: 6px;
+    }
+    .history-list {
+      max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+      font-size: 0.76rem; background: #f8f5ee; border: 1px solid #dfd8c8; border-radius: 5px; padding: 7px 9px;
+    }
+    .history-entry { padding-bottom: 4px; border-bottom: 1px dotted #d3cbbd; line-height: 1.3; }
+    .history-entry:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .sidebar h2 { font-size: 1.02rem; margin: 0 0 4px; color: var(--accent); }
+    .sidebar p.sub { font-size: 0.78rem; color: #5c564e; margin: 0 0 10px; line-height: 1.3; }
+    .ctrl-group { margin-bottom: 9px; }
+    label {
+      display: block; font-size: 0.69rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 3px;
+    }
+    .sidebar label { color: #5c564e; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px;
+      font-size: 0.85rem; background: #faf8f5; color: #1e1c1a;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .btn {
+      padding: 9px 10px; border: none; border-radius: 5px; font-weight: 700;
+      cursor: pointer; font-size: 0.82rem; text-align: center;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-gen { background: var(--accent); color: #fff; font-size: 0.84rem; }
+    .btn-guided { background: var(--util-blue); color: #fff; font-size: 0.84rem; }
+    .btn-clear { background: #e2dcd0; color: #1e1c1a; }
+    .btn-print { background: #263238; color: #fff; }
+    .btn-save { background: #2e5a44; color: #fff; }
+
+    /* Guided Build Wizard */
+    .guided-box {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1.5px solid var(--util-blue);
+      border-radius: 6px;
+      background: #f3f7fb;
+      color: #1e1c1a;
+      font-size: 0.78rem;
+    }
+    .guided-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 900;
+      color: var(--util-blue);
+      margin-bottom: 6px;
+    }
+    .guided-tip {
+      font-size: 0.73rem;
+      color: #4a453f;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid #c9d8e8;
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    .guided-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .guided-summary {
+      background: #fff;
+      border: 1px solid #c9d8e8;
+      border-radius: 5px;
+      padding: 8px;
+      font-size: 0.75rem;
+      line-height: 1.35;
+    }
+
+    .rule-toggle-box {
+      margin-top: 10px; padding: 7px 9px; background: #f8f5ee; border: 1px solid #bfb6a4;
+      border-radius: 6px; font-size: 0.75rem; display: flex; align-items: flex-start; gap: 7px; line-height: 1.3; color: #1e1c1a;
+    }
+    .rule-toggle-box input { margin-top: 2px; cursor: pointer; }
+
+    .roster-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #bfb6a4; }
+    .saved-list { max-height: 115px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .saved-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #f6f3ec; border: 1px solid #bfb6a4; border-radius: 4px; padding: 5px 8px; font-size: 0.79rem;
+    }
+    .saved-item button { border: none; background: transparent; cursor: pointer; font-weight: 800; padding: 2px 5px; }
+    .json-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+    .btn-mini {
+      padding: 5px 7px; font-size: 0.72rem; border: 1px solid #bfb6a4;
+      background: #f4f1ea; border-radius: 4px; cursor: pointer; font-weight: 700; color: #1e1c1a;
+    }
+    .btn-mini:hover { background: #e6e0d4; }
+
+    .code-box {
+      background: #f6f3ec; border: 1px solid #bfb6a4; border-radius: 6px;
+      padding: 8px; margin-bottom: 10px;
+    }
+    .code-row { display: flex; gap: 5px; }
+    .code-btn {
+      padding: 6px 10px; background: #1e1c1a; color: #fff; border: none;
+      border-radius: 5px; font-weight: 800; font-size: 0.76rem; cursor: pointer; white-space: nowrap;
+    }
+    .code-btn:hover { background: var(--accent); }
+
+    .filter-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+    .cat-pill {
+      padding: 4px 8px; font-size: 0.7rem; font-weight: 700; border-radius: 12px;
+      border: 1px solid #bfb6a4; background: #f4f1ea; color: #1e1c1a; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .drawer-list {
+      max-height: 490px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px;
+    }
+    .drawer-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 7px 8px; border: 1.5px solid #bfb6a4; border-radius: 6px;
+      background: #faf8f5; cursor: grab; user-select: none; color: #1e1c1a;
+    }
+    .drawer-item:active { cursor: grabbing; }
+    .drawer-item.locked-item { opacity: 0.55; cursor: not-allowed; }
+    .drawer-item.combat-1 { border-left: 5px solid var(--accent); }
+    .drawer-item.combat-2 { border-left: 7px double var(--accent); background: #f2ece1; }
+    .drawer-item.sp-heal { border-left: 5px solid var(--heal-green); }
+    .drawer-item.sp-util { border-left: 5px solid var(--util-blue); }
+    .drawer-item.sp-off { border-left: 5px solid var(--off-black); }
+    .drawer-item.sp-heal.master-spell { border-left: 8px double var(--heal-green); }
+    .drawer-item.sp-util.master-spell { border-left: 8px double var(--util-blue); }
+    .drawer-item.sp-off.master-spell { border-left: 8px double var(--off-black); }
+    .drawer-item.trinket-b { border-left: 5px solid var(--trinket-teal); }
+    .drawer-info { flex: 1; }
+    .drawer-title { font-size: 0.8rem; font-weight: 800; }
+    .drawer-sub { font-size: 0.7rem; color: #5c564e; line-height: 1.2; margin-top: 2px; }
+    .drawer-btns { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+    .buy-btn {
+      background: var(--gold); color: #fff; border: none; border-radius: 4px;
+      padding: 3px 6px; font-weight: 800; font-size: 0.68rem; cursor: pointer;
+    }
+    .buy-btn:disabled { background: #ccc4b4; cursor: not-allowed; }
+    .free-add-btn {
+      background: #e5dfd3; color: #1e1c1a; border: none; border-radius: 4px;
+      padding: 2px 6px; font-weight: 800; font-size: 0.66rem; cursor: pointer;
+    }
+    .free-add-btn:hover:not(:disabled) { background: #1e1c1a; color: #fff; }
+
+    /* Character Sheet */
+    .sheet {
+      background: var(--card); border: 2px solid var(--ink); border-radius: 6px;
+      padding: 20px 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .sheet-title-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px;
+    }
+    .game-logo { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; }
+    .sheet-sub { font-size: 0.75rem; color: var(--muted); font-style: italic; }
+    .lvl-xp-bar { display: flex; align-items: center; gap: 6px; font-size: 0.81rem; flex-wrap: wrap; }
+    .inline-num {
+      width: 42px !important; padding: 2px 4px !important; text-align: center;
+      font-weight: 800; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: var(--ink);
+    }
+    .rest-btn {
+      padding: 4px 9px; border-radius: 5px; font-size: 0.73rem; font-weight: 800;
+      border: 1px solid #2b6cb0; background: #ebf8ff; color: #2b6cb0; cursor: pointer;
+    }
+    .rest-btn:hover:not(:disabled) { background: #bee3f8; }
+    .rest-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .dark-btn {
+      padding: 4px 9px; border-radius: 5px; font-size: 0.73rem; font-weight: 800;
+      border: 1px solid #4a5568; background: #edf2f7; color: #2d3748; cursor: pointer;
+    }
+    .dark-btn.is-dark { background: #1a202c; color: #f6e05e; border-color: #f6e05e; }
+    .ally-light-lbl {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem;
+      font-weight: 700; cursor: pointer; padding: 3px 7px; border-radius: 4px;
+      border: 1px dashed var(--border); color: var(--ink); margin: 0; text-transform: none;
+    }
+    .ally-light-lbl.lit-floor { border: 1.5px solid var(--light-amber); background: rgba(183, 121, 31, 0.15); }
+    .ally-light-lbl input { width: auto; margin: 0; cursor: pointer; }
+
+    .lvl-up-btn {
+      padding: 4px 10px; border-radius: 5px; font-size: 0.74rem; font-weight: 800;
+      text-transform: uppercase; border: 1px solid var(--border);
+      background: #e8e2d5; color: #8c8374; cursor: not-allowed;
+    }
+    .lvl-up-btn.ready {
+      background: var(--gold); color: #fff; border-color: #8f630d; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(181, 129, 24, 0.35);
+    }
+    .lvl-up-banner {
+      background: #fdf6e3; border: 2px solid var(--gold); border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 8px; color: #1e1c1a;
+    }
+    .lvl-up-choices { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lvl-choice-btn {
+      padding: 5px 10px; border: 1.5px solid #1e1c1a; background: #fff; color: #1e1c1a;
+      border-radius: 4px; font-weight: 800; font-size: 0.78rem; cursor: pointer;
+    }
+    .lvl-choice-btn:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .lvl-choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Active Effects, Ally Buffs & Turn Tracker Bar */
+    .effects-bar {
+      background: var(--slot-bg); border: 1.5px solid var(--border); border-radius: 6px;
+      padding: 8px 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .effects-top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .effect-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .effect-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 14px; font-size: 0.74rem; font-weight: 800;
+      background: #e6eef8; color: #1d4b7a; border: 1px solid #9ab8d9;
+    }
+    .effect-pill.debuff { background: #fae6e8; color: #7a1d28; border-color: #d99aa1; }
+    .effect-pill.vision { background: #fdf4dc; color: #7a5411; border-color: #dec078; }
+    .effect-pill button {
+      border: none; background: transparent; font-weight: 900; cursor: pointer;
+      color: inherit; padding: 0 2px; font-size: 0.82rem; line-height: 1;
+    }
+    .effect-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .group-label { font-size: 0.67rem; font-weight: 800; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+    .turn-advance-btn {
+      padding: 4px 10px; border-radius: 5px; border: none;
+      background: var(--ink); color: var(--card); font-weight: 800; font-size: 0.74rem; cursor: pointer;
+    }
+    .cond-mini-btn {
+      padding: 3px 7px; border-radius: 4px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.75); color: #1e1c1a; font-size: 0.69rem; font-weight: 700; cursor: pointer;
+    }
+    .cond-mini-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .buff-mini-btn {
+      padding: 3px 7px; border-radius: 4px; border: 1px solid #5a82ad;
+      background: #eef5fc; color: #1d4b7a; font-size: 0.69rem; font-weight: 800; cursor: pointer;
+    }
+    .buff-mini-btn:hover { background: var(--util-blue); color: #fff; border-color: var(--util-blue); }
+
+    /* Alchemy Workbench */
+    .alch-toggle-btn {
+      padding: 3px 8px; font-size: 0.72rem; font-weight: 800; border-radius: 4px;
+      border: 1px solid var(--alch-purple); background: #f5effb; color: var(--alch-purple); cursor: pointer;
+    }
+    .alch-toggle-btn:hover { background: var(--alch-purple); color: #fff; }
+    .alch-panel {
+      background: #f7f2fc; border: 1.5px solid var(--alch-purple); border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 0.8rem; color: #1e1c1a;
+    }
+    .alch-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 6px; }
+    @media (max-width: 600px) { .alch-row { grid-template-columns: 1fr; } }
+    .alch-brew-btn {
+      padding: 7px 12px; border: none; border-radius: 5px; background: var(--alch-purple);
+      color: #fff; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+    }
+    .recipe-list {
+      margin-top: 8px; padding-top: 6px; border-top: 1px dashed #cbb8e0;
+      font-size: 0.74rem; color: #5c564e; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
+    }
+    @media (max-width: 600px) { .recipe-list { grid-template-columns: 1fr; } }
+
+    .identity-row {
+      display: grid; grid-template-columns: 84px 1.45fr 1fr; gap: 14px;
+      align-items: stretch; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+    }
+    .portrait-box {
+      width: 84px; height: 84px; border: 1.5px solid var(--ink); border-radius: 6px;
+      background: var(--slot-bg); display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; cursor: pointer; overflow: hidden;
+    }
+    .portrait-box img { width: 100%; height: 100%; object-fit: cover; }
+    .portrait-placeholder { font-size: 0.65rem; color: var(--muted); font-weight: 700; padding: 4px; line-height: 1.2; }
+
+    .id-box .lbl { font-size: 0.68rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .name-edit {
+      font-family: "Georgia", serif !important; font-size: 1.22rem !important; font-weight: 800 !important;
+      border: 1px solid transparent !important; background: transparent !important; color: var(--ink) !important;
+      padding: 2px 4px !important; margin-left: -4px;
+    }
+    .name-edit:hover, .name-edit:focus { border-color: var(--border) !important; background: var(--slot-bg) !important; outline: none; }
+    .notes-area {
+      width: 100%; margin-top: 3px; border: 1px solid transparent; background: transparent;
+      resize: vertical; min-height: 36px; font-size: 0.82rem; color: var(--ink);
+      padding: 3px 4px; margin-left: -4px; border-radius: 4px;
+    }
+    .notes-area:hover, .notes-area:focus { border-color: var(--border); background: var(--slot-bg); outline: none; }
+    .atk-summary-box { font-size: 0.88rem; font-weight: 800; margin-top: 4px; line-height: 1.35; }
+    .bless-readout { color: var(--util-blue); font-weight: 800; }
+    body.pitch-dark .bless-readout { color: #7cc0ff; }
+
+    .top-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 12px; }
+
+    .attr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .attr-card {
+      border: 1.5px solid var(--ink); border-radius: 6px; text-align: center;
+      padding: 7px 4px; background: #fff; position: relative;
+    }
+    .attr-top { display: flex; justify-content: center; align-items: center; gap: 4px; }
+    .attr-name { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .attr-dice-btn {
+      border: 1px solid var(--border); background: var(--slot-bg); color: var(--ink);
+      border-radius: 4px; padding: 1px 4px; font-size: 0.72rem; cursor: pointer; line-height: 1.1;
+    }
+    .attr-dice-btn:hover { background: var(--ink); color: var(--card); }
+    .attr-target-line { margin: 2px auto; display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+    .attr-eff-big { font-size: 1.42rem; font-weight: 900; line-height: 1.1; }
+    .attr-input {
+      width: 36px !important; padding: 1px 2px !important; text-align: center; font-size: 0.78rem !important;
+      font-weight: 700 !important; border: 1px solid var(--border) !important; background: var(--slot-bg) !important;
+      color: var(--muted) !important; border-radius: 4px;
+    }
+    .attr-hint { font-size: 0.65rem; color: var(--muted); line-height: 1.2; }
+    .trait-bonus-line { font-size: 0.66rem; font-weight: 800; color: var(--heal-green); margin-top: 2px; line-height: 1.2; }
+    body.pitch-dark .trait-bonus-line { color: #68d391; }
+    .mod-badge { font-size: 0.66rem; font-weight: 800; color: var(--trinket-teal); }
+    .mod-badge.neg { color: #d9534f; }
+
+    .vitals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .vital-card { border: 1.5px solid var(--ink); border-radius: 6px; padding: 6px 8px; background: #fff; }
+    .vital-lbl { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .vital-val { font-size: 1.02rem; font-weight: 800; margin-top: 2px; display: flex; align-items: center; gap: 3px; }
+    .hp-max-input {
+      width: 38px !important; padding: 1px 2px !important; font-weight: 800 !important;
+      font-size: 0.98rem !important; text-align: center; border: 1px solid transparent !important;
+      background: transparent !important; color: var(--ink) !important;
+    }
+    .hp-max-input:hover, .hp-max-input:focus { border-color: var(--border) !important; background: var(--slot-bg) !important; }
+    .pip-row { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
+    .pip { cursor: pointer; user-select: none; font-size: 0.98rem; line-height: 1; padding: 1px 2px; border-radius: 3px; }
+    .pip:hover { background: rgba(128,128,128,0.2); }
+
+    .section-head {
+      font-size: 0.78rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+      border-bottom: 1.5px solid var(--ink); padding-bottom: 3px; margin: 12px 0 8px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .traits-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .traits-list { grid-template-columns: 1fr; } }
+    .trait-pill {
+      border: 1px solid var(--border); background: #fff; border-radius: 5px; padding: 6px 8px;
+      font-size: 0.83rem; line-height: 1.3; display: flex; flex-direction: column; gap: 4px;
+    }
+    .trait-select-inline {
+      font-weight: 800; font-size: 0.82rem; padding: 3px 5px; border: 1px solid var(--border);
+      border-radius: 4px; background: var(--slot-bg); color: var(--ink);
+    }
+
+    /* Inventory Cards */
+    .inv-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; grid-auto-flow: dense;
+      padding: 4px; border-radius: 6px; transition: background 0.15s, outline 0.15s;
+    }
+    .inv-grid.drag-over { background: rgba(139, 38, 53, 0.08); outline: 2px dashed var(--accent); }
+
+    .item-card {
+      border: 1.5px solid var(--ink); border-radius: 6px; background: var(--slot-bg);
+      padding: 8px 9px; min-height: 88px; display: flex; flex-direction: column;
+      justify-content: space-between; position: relative; cursor: grab;
+    }
+    .item-card.drop-target { outline: 2.5px dashed var(--accent); transform: scale(1.015); }
+    .item-card.two-slot { grid-column: span 2; background: var(--slot-2-bg); }
+    .item-card.card-combat { border-left: 5px solid var(--accent); }
+    .item-card.card-combat.two-slot { border-left: 8px double var(--accent); }
+    .item-card.card-light { border-color: var(--light-amber); border-left: 5px solid var(--light-amber); }
+    .item-card.card-spell-heal { border-color: var(--heal-green); border-left: 5px solid var(--heal-green); background: #eff7f2; }
+    .item-card.card-spell-util { border-color: var(--util-blue); border-left: 5px solid var(--util-blue); background: #eff4f9; }
+    .item-card.card-spell-off { border-color: var(--off-black); border-left: 5px solid var(--off-black); background: #ececed; }
+    .item-card.card-spell-heal.master-spell { border-left: 8px double var(--heal-green); }
+    .item-card.card-spell-util.master-spell { border-left: 8px double var(--util-blue); }
+    .item-card.card-spell-off.master-spell { border-left: 8px double var(--off-black); }
+
+    .item-card.card-trinket { border-color: var(--trinket-teal); border-left: 5px solid var(--trinket-teal); background: #eef7f7; }
+    .item-card.card-cursed { border-color: #6b1d2f; border-left: 6px solid #6b1d2f; background: #faeef0; }
+    .item-card.card-gold { border: 2px solid var(--gold); background: #fdf6e2; }
+    .item-card.unequipped { opacity: 0.74; }
+    .item-card.empty-slot {
+      border: 1.5px dashed #aaa08e; background: transparent; color: #8c8374;
+      justify-content: center; align-items: center; font-size: 0.75rem; cursor: default;
+    }
+
+    .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
+    .item-title { font-weight: 800; font-size: 0.84rem; line-height: 1.2; }
+    .item-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .equip-toggle {
+      display: inline-flex; align-items: center; gap: 2px; font-size: 0.65rem; font-weight: 800;
+      text-transform: uppercase; cursor: pointer; background: rgba(255,255,255,0.85); color: #1e1c1a;
+      padding: 1px 4px; border-radius: 3px; border: 1px solid var(--border); user-select: none; margin: 0;
+    }
+    .equip-toggle input { width: auto; margin: 0; cursor: pointer; }
+    .sell-btn {
+      border: 1px solid #b59b6d; background: #fffdf7; color: #7a5a17; border-radius: 3px;
+      font-size: 0.64rem; font-weight: 800; padding: 1px 4px; cursor: pointer;
+    }
+    .sell-btn:hover { background: var(--gold); color: #fff; border-color: var(--gold); }
+    .del-item-btn {
+      border: none; background: transparent; color: var(--muted); font-weight: 900;
+      font-size: 0.9rem; cursor: pointer; padding: 0 2px; line-height: 1;
+    }
+    .del-item-btn:hover { color: var(--accent); }
+    .item-desc { font-size: 0.73rem; color: var(--muted); margin-top: 4px; line-height: 1.25; }
+    .item-tracker-row {
+      margin-top: 5px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      font-size: 0.71rem; font-weight: 700; flex-wrap: wrap;
+    }
+    .qty-stepper { display: inline-flex; align-items: center; gap: 3px; }
+    .qty-btn {
+      width: 19px; height: 19px; border: 1px solid var(--border); border-radius: 3px;
+      background: rgba(255,255,255,0.85); color: #1e1c1a; font-weight: 900; font-size: 0.75rem;
+      line-height: 1; cursor: pointer; padding: 0;
+    }
+    .qty-btn:hover { background: var(--ink); color: var(--card); }
+    .gold-input {
+      width: 62px !important; padding: 1px 4px !important; font-weight: 800 !important;
+      text-align: center; font-size: 0.82rem !important; border: 1px solid var(--gold) !important;
+      background: #fff !important; color: #1e1c1a !important;
+    }
+    .action-chip {
+      padding: 2px 6px; font-size: 0.67rem; font-weight: 800; border-radius: 4px;
+      border: 1px solid var(--ink); background: #fff; color: #1e1c1a; cursor: pointer;
+    }
+    .action-chip:hover:not(:disabled) { background: var(--ink); color: var(--card); }
+    .action-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+    .roll-action-chip {
+      padding: 2px 6px; font-size: 0.67rem; font-weight: 800; border-radius: 4px;
+      border: none; background: var(--accent); color: #fff; cursor: pointer;
+    }
+    .roll-action-chip:hover:not(:disabled) { opacity: 0.9; }
+    .roll-action-chip:disabled { background: #9e9585; cursor: not-allowed; }
+
+    .rules-footer {
+      margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--border);
+      font-size: 0.71rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+
+    /* Centered 10-second Roll Toast */
+    .roll-toast-wrap {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      pointer-events: none;
+      max-width: min(92vw, 480px);
+      width: fit-content;
+    }
+    .roll-toast {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      color: var(--ink);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 9px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+    .roll-toast.show { display: flex; }
+    .roll-toast-close {
+      border: 1px solid var(--border);
+      background: var(--slot-bg);
+      color: var(--ink);
+      border-radius: 4px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      line-height: 1;
+      padding: 2px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .roll-toast-close:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 760px) {
+      .attr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      body { padding: 10px; }
+      .sheet { padding: 14px; }
+      .top-grid { grid-template-columns: 1fr; }
+      .vitals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 650px) {
+      .identity-row { grid-template-columns: 84px minmax(0, 1fr); }
+      .identity-row > .id-box:last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 480px) {
+      .inv-grid { grid-template-columns: 1fr; }
+      .item-card.two-slot { grid-column: span 1; }
+      .vitals-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Mid-Grey Darkness Theme */
+    body.pitch-dark {
+      --bg: #252a34;
+      --card: #303744;
+      --ink: #f1f5f9;
+      --muted: #b8c2d1;
+      --border: #4b5568;
+      --slot-bg: #394150;
+      --slot-2-bg: #424b5c;
+    }
+    body.pitch-dark .sidebar,
+    body.pitch-dark .history-panel {
+      background: #303744;
+      color: #f1f5f9;
+      border-color: #4b5568;
+    }
+    body.pitch-dark .tab-bar {
+      background: #252a34;
+      border-bottom-color: #4b5568;
+    }
+    body.pitch-dark .tab-btn { color: #b8c2d1; }
+    body.pitch-dark .tab-btn.active {
+      background: #303744;
+      color: #fda4af;
+      border-bottom-color: #fb7185;
+    }
+    body.pitch-dark .sidebar h2,
+    body.pitch-dark .history-head { color: #fda4af; }
+    body.pitch-dark .sidebar p.sub,
+    body.pitch-dark .sidebar label,
+    body.pitch-dark #merchantStatus { color: #c4cdd9 !important; }
+    body.pitch-dark select,
+    body.pitch-dark input[type="text"],
+    body.pitch-dark input[type="number"],
+    body.pitch-dark textarea {
+      background: #252a34 !important;
+      color: #f1f5f9 !important;
+      border-color: #556175 !important;
+    }
+    body.pitch-dark .rule-toggle-box,
+    body.pitch-dark .code-box,
+    body.pitch-dark .history-list,
+    body.pitch-dark .saved-item,
+    body.pitch-dark .drawer-item,
+    body.pitch-dark .guided-box,
+    body.pitch-dark .guided-tip,
+    body.pitch-dark .guided-summary {
+      background: #394150;
+      color: #f1f5f9;
+      border-color: #4f596d;
+    }
+    body.pitch-dark .guided-head { color: #93c5fd; }
+    body.pitch-dark .drawer-sub,
+    body.pitch-dark .saved-item span span { color: #c4cdd9 !important; }
+    body.pitch-dark .attr-card,
+    body.pitch-dark .vital-card,
+    body.pitch-dark .trait-pill,
+    body.pitch-dark .inline-num,
+    body.pitch-dark .attr-dice-btn,
+    body.pitch-dark .action-chip,
+    body.pitch-dark .cond-mini-btn,
+    body.pitch-dark .buff-mini-btn,
+    body.pitch-dark .btn-mini,
+    body.pitch-dark .cat-pill,
+    body.pitch-dark .free-add-btn,
+    body.pitch-dark .qty-btn,
+    body.pitch-dark .equip-toggle,
+    body.pitch-dark .sell-btn,
+    body.pitch-dark .rest-btn,
+    body.pitch-dark .dark-btn {
+      background: #3d4554;
+      color: #f1f5f9;
+      border-color: #5a667a;
+    }
+    body.pitch-dark .cat-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    body.pitch-dark .btn-clear {
+      background: #465062;
+      color: #f1f5f9;
+    }
+    body.pitch-dark .item-card.card-gold { background: #463d28; }
+    body.pitch-dark .item-card.card-spell-heal { background: #263d33; }
+    body.pitch-dark .item-card.card-spell-util { background: #26374a; }
+    body.pitch-dark .item-card.card-spell-off { background: #2b2e36; border-color: #6b768c; }
+    body.pitch-dark .item-card.card-trinket { background: #253d40; }
+    body.pitch-dark .item-card.card-cursed { background: #46262e; }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .left-col, .roll-toast-wrap, .del-item-btn, .sell-btn, .lvl-up-btn, .lvl-up-banner, .rest-btn, .dark-btn, .ally-light-lbl, .attr-dice-btn, .action-chip, .roll-action-chip, .qty-btn, .alch-toggle-btn, .alch-panel, .effect-controls { display: none !important; }
+      .layout { display: block; max-width: 100%; }
+      .sheet { box-shadow: none; border: 2px solid #000; padding: 14px 16px; background: #fff !important; }
+      .trait-select-inline { border: none; appearance: none; background: transparent; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="roll-toast-wrap sans" aria-live="polite">
+    <div class="roll-toast" id="rollToast">
+      <span id="rollToastText"></span>
+      <button type="button" class="roll-toast-close" title="Dismiss" onclick="dismissRollToast()">×</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT COLUMN: GENERATOR/SHOP + ROLL & EVENT HISTORY -->
+    <div class="left-col">
+      <div class="sidebar sans">
+        <div class="tab-bar">
+          <button class="tab-btn" id="tabBtnGen" onclick="switchTab('gen')">1. Generator & Save</button>
+          <button class="tab-btn active" id="tabBtnGear" onclick="switchTab('gear')">2. Shop & Loot Codes</button>
         </div>
-        <div id="adventures" class="adventure-grid" aria-live="polite">
-          <p class="message">Loading adventures...</p>
+
+        <!-- TAB 1 -->
+        <div class="tab-content" id="tabGen">
+          <h2>Character Creation</h2>
+          <p class="sub">Roll a hero in one tap with <strong>Randomize</strong>, or walk through 5 steps with <strong>Guided Build</strong>.</p>
+
+          <div class="btn-grid" style="margin-top:6px;">
+            <button class="btn btn-gen" onclick="generateCharacter()">🎲 Randomize</button>
+            <button class="btn btn-guided" onclick="toggleGuidedBuild()">🧭 Guided Build</button>
+          </div>
+
+          <div id="guidedBuildContainer" style="display:none;"></div>
+
+          <div class="btn-grid">
+            <button class="btn btn-clear" onclick="clearEntireSheet()">🧹 Clear All</button>
+            <button class="btn btn-print" onclick="window.print()">🖨️ Print Sheet</button>
+          </div>
+
+          <label class="rule-toggle-box">
+            <input type="checkbox" id="martialHouseRule" onchange="state.martialScaling=this.checked; renderSheet();" />
+            <span><strong>Optional House Rule:</strong> Martial Prowess (+1 equipped weapon damage at Level 3, +2 at Level 5).</span>
+          </label>
+
+          <!-- BROWSER SAVE ROSTER -->
+          <div class="roster-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label style="margin:0;">Saved Lunch Roster</label>
+              <button class="btn btn-save" style="padding:4px 9px; font-size:0.75rem;" onclick="saveCurrentCharacter()">+ Save to Roster</button>
+            </div>
+            <div class="saved-list" id="savedRosterList"></div>
+            <div class="json-row">
+              <button class="btn-mini" onclick="exportCharacterJSON()">⬇ Save Hero (.json)</button>
+              <button class="btn-mini" onclick="document.getElementById('jsonImportInput').click()">⬆ Load Hero (.json)</button>
+              <input type="file" id="jsonImportInput" accept=".json" style="display:none;" onchange="importCharacterJSON(event)" />
+            </div>
+            <div class="json-row">
+              <button class="btn-mini" onclick="document.getElementById('dataPackInput').click()">📦 Load Data Pack</button>
+              <button class="btn-mini" onclick="resetDataPack()">↺ Default Data</button>
+              <input type="file" id="dataPackInput" accept=".json" style="display:none;" onchange="importDataPack(event)" />
+            </div>
+          </div>
         </div>
-      </section>
-      <p id="error-message" class="error" role="alert" hidden></p>
-    </main>
-    <footer class="site-footer">Made for curious adventurers.</footer>
-  </body>
+
+        <!-- TAB 2: SHOP, LOOT CODES & MERCHANT FILTER -->
+        <div class="tab-content active" id="tabGear">
+          <div class="code-box">
+            <label for="claimCodeInput">DM Loot / Trinket / Merchant Code</label>
+            <div class="code-row">
+              <input type="text" id="claimCodeInput" placeholder="e.g., T:tr_ring_shad:b5 or M:..." />
+              <button class="code-btn" onclick="redeemCode()">Redeem</button>
+            </div>
+            <div id="merchantStatus" style="font-size:0.71rem; color:#5c564e; margin-top:5px; display:flex; justify-content:space-between; align-items:center;">
+              <span>Store View: <strong>Town Staples</strong></span>
+              <button class="btn-mini" style="padding:2px 6px;" onclick="toggleFullCatalogMode()" id="catalogModeBtn">Show All Items</button>
+            </div>
+          </div>
+
+          <div class="filter-row" id="drawerFilters">
+            <button class="cat-pill active" onclick="filterDrawer('all', this)">All</button>
+            <button class="cat-pill" onclick="filterDrawer('weapon', this)">Weapons</button>
+            <button class="cat-pill" onclick="filterDrawer('armor', this)">Armor</button>
+            <button class="cat-pill" onclick="filterDrawer('spell', this)">Spells</button>
+            <button class="cat-pill" onclick="filterDrawer('shop', this)">Gear/Alch</button>
+            <button class="cat-pill" onclick="filterDrawer('trinket', this)">Trinkets</button>
+          </div>
+
+          <div class="drawer-list" id="drawerList"></div>
+        </div>
+      </div>
+
+      <!-- ROLL & EVENT HISTORY UNDER SIDEBAR -->
+      <div class="history-panel sans">
+        <div class="history-head">
+          <span>🎲 Roll & Action History</span>
+          <button class="btn-mini" style="padding:2px 6px;" onclick="clearHistory()">Clear Log</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT INTERACTIVE CHARACTER SHEET -->
+    <div class="sheet" id="sheetOutput"></div>
+  </div>
+
+  <input type="file" id="portraitFileInput" accept="image/*" style="display:none;" onchange="handlePortraitUpload(event)" />
+
+  <script>
+    /* =========================================================================
+       EMBEDDED DATA ZONE (SINGLE-FILE / MOBILE STANDALONE OPTION)
+       To make this HTML work as a single standalone file on phones without
+       needing a separate d6_data.js file, paste the entire contents of
+       d6_data.js (starting with `window.D6_GAME_DATA = { ... };`) right below
+       this comment block!
+       ========================================================================= */
+	
+    /* =========================================================================
+       END EMBEDDED DATA ZONE
+       ========================================================================= */
+
+    let GAME = window.D6_GAME_DATA;
+    try {
+      const override = localStorage.getItem("d6d_custom_data_pack");
+      if (override) {
+        const parsed = JSON.parse(override);
+        if (parsed && parsed.catalog && parsed.traits) GAME = parsed;
+      }
+    } catch (e) {}
+
+    if (!GAME) {
+      alert("Missing game data! Place d6_data.js in the same folder or paste it into the EMBEDDED DATA ZONE inside this HTML file.");
+    }
+
+    const d6 = () => Math.floor(Math.random() * 6) + 1;
+    const d4 = () => Math.floor(Math.random() * 4) + 1;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const escapeHTML = str => String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    const GOLD_POUCH_TEMPLATE = () => ({
+      id: "gold_pouch",
+      cat: "gold",
+      title: "🪙 Gold Pouch",
+      slots: 1,
+      desc: "Type total or +32 / -15. Every 300 gp sold = +2 XP."
+    });
+
+    function evalDiceExpr(expr) {
+      if (expr === "1d6+1") return d6() + 1;
+      if (expr === "1d6+2") return d6() + 2;
+      if (expr === "1d6-1") return Math.max(1, d6() - 1);
+      if (expr === "2d6+1") return d6() + d6() + 1;
+      if (typeof expr === "number") return expr;
+      return d6();
+    }
+
+    function roll3d6Against(target, isJinxed = false) {
+      const dice = [d6(), d6(), d6()];
+      const total = dice[0] + dice[1] + dice[2];
+      const isCrit = total <= 4;
+      const isFumble = total >= (isJinxed ? 16 : 17);
+      const success = isCrit || (!isFumble && total <= target);
+      return { dice, total, isCrit, isFumble, success };
+    }
+
+    function createBlankState() {
+      return {
+        name: "",
+        portrait: "",
+        level: 1,
+        xp: 0,
+        notes: "",
+        attrs: { Mind: 10, Body: 10, Reflexes: 10, Spirit: 10 },
+        maxHP: 5,
+        curHP: 5,
+        gold: 0,
+        soldProgressGP: 0,
+        shortRestsUsed: 0,
+        discoveredRecipes: [],
+        activeEffects: [],
+        venomHits: 0,
+        ateRationToday: false,
+        trait1: GAME ? GAME.traits[0].id : "Swift",
+        trait2: GAME ? GAME.traits[1].id : "Alert",
+        items: [GOLD_POUCH_TEMPLATE()],
+        levelUpOpen: false,
+        alchemyOpen: false,
+        martialScaling: false,
+        inDarkness: false,
+        allyLight: false
+      };
+    }
+
+    let state = createBlankState();
+    let rollHistory = ["Click empty spell pips (✧) to log physical casts & start timers, or click 🎲 for virtual rolls."];
+    let currentDrawerFilter = "all";
+    let showAllHonorCatalog = false;
+    let activeMerchantIds = null;
+    let rollToastTimer = null;
+
+    // Guided Build Draft State
+    let guidedOpen = false;
+    let guidedStep = 1;
+    let guidedDraft = null;
+	const GUIDED_STANDARD_SPREAD = [15, 13, 11, 9];
+
+    function createGuidedDraft() {
+      const firstTrait = GAME ? GAME.traits[0].id : "Swift";
+      const secondTrait = GAME && GAME.traits[1] ? GAME.traits[1].id : firstTrait;
+      const firstArmor = GAME ? (GAME.catalog.find(i => i.cat === "armor" && i.id !== "shield")?.id || "arm_light") : "arm_light";
+      const firstWeapon = GAME ? (GAME.catalog.find(i => i.cat === "weapon" && i.shopPool !== false)?.id || "w_shortsword") : "w_shortsword";
+      const basicSpells = GAME ? GAME.catalog.filter(i => i.cat === "spell" && (i.minLevel || 1) <= 1) : [];
+
+      return {
+        name: "",
+        trait1: firstTrait,
+        trait2: secondTrait,
+        attrMode: "standard", // "standard" | "random"
+        spreadAssignment: { Body: 15, Spirit: 13, Reflexes: 11, Mind: 9 },
+        rolledAttrs: { Body: 14, Reflexes: 12, Mind: 10, Spirit: 12 },
+        armorId: firstArmor,
+        hasShield: false,
+        kitMode: "weapon", // "weapon" | "spells"
+        weaponId: firstWeapon,
+        spell1Id: basicSpells[0]?.id || "",
+        spell2Id: basicSpells[1]?.id || basicSpells[0]?.id || ""
+      };
+    }
+
+    function setGuidedSpreadStat(attrKey, rawVal) {
+      if (!guidedDraft) return;
+      const keys = ["Body", "Reflexes", "Mind", "Spirit"];
+      const nextVal = parseInt(rawVal, 10);
+      if (!GUIDED_STANDARD_SPREAD.includes(nextVal)) return;
+
+      const current = { ...guidedDraft.spreadAssignment };
+      const prevVal = current[attrKey];
+      if (prevVal === nextVal) return;
+
+      // Swap with whichever stat currently holds nextVal so the 15, 13, 11, 9 pool stays intact
+      const conflictKey = keys.find(k => k !== attrKey && current[k] === nextVal);
+      current[attrKey] = nextVal;
+      if (conflictKey) current[conflictKey] = prevVal;
+
+      guidedDraft.spreadAssignment = current;
+      guidedDraft.attrMode = "standard";
+      renderGuidedBuild();
+    }
+
+    function computeGuidedAttrs(draft) {
+      if (draft.attrMode === "random") return { ...draft.rolledAttrs };
+      return { ...draft.spreadAssignment };
+    }
+
+    function rollGuidedRandomAttrs() {
+      if (!guidedDraft) return;
+      const keys = ["Body", "Reflexes", "Mind", "Spirit"];
+      const next = {};
+      keys.forEach(k => {
+        const four = [d6(), d6(), d6(), d6()].sort((a, b) => a - b);
+        const top3 = four[1] + four[2] + four[3];
+        next[k] = Math.min(16, top3);
+      });
+      guidedDraft.rolledAttrs = next;
+      guidedDraft.attrMode = "random";
+      renderGuidedBuild();
+    }
+
+    function toggleGuidedBuild() {
+      guidedOpen = !guidedOpen;
+      if (guidedOpen) {
+        guidedStep = 1;
+        if (!guidedDraft) guidedDraft = createGuidedDraft();
+      }
+      renderGuidedBuild();
+    }
+
+    function setGuidedStep(nextStep) {
+      guidedStep = Math.max(1, Math.min(5, nextStep));
+      renderGuidedBuild();
+    }
+
+    function renderGuidedBuild() {
+      const box = document.getElementById("guidedBuildContainer");
+      if (!box) return;
+      if (!guidedOpen || !GAME) {
+        box.style.display = "none";
+        return;
+      }
+      if (!guidedDraft) guidedDraft = createGuidedDraft();
+
+      box.style.display = "block";
+      const d = guidedDraft;
+      const t1 = GAME.traits.find(t => t.id === d.trait1) || GAME.traits[0];
+      const t2 = GAME.traits.find(t => t.id === d.trait2) || GAME.traits[1] || GAME.traits[0];
+      const armList = GAME.catalog.filter(i => i.cat === "armor" && i.id !== "shield");
+      const wepList = GAME.catalog.filter(i => i.cat === "weapon" && i.shopPool !== false);
+      const spList = GAME.catalog.filter(i => i.cat === "spell" && (i.minLevel || 1) <= 1);
+      const chosenWep = wepList.find(w => w.id === d.weaponId) || wepList[0];
+      const shieldBlocked = d.kitMode === "weapon" && chosenWep && chosenWep.hands === 2;
+      if (shieldBlocked) d.hasShield = false;
+
+      let stepBody = "";
+      let tip = "";
+
+      if (guidedStep === 1) {
+        tip = "Pick a name (or leave blank for a random name) and choose two traits that fit your play style.";
+        stepBody = `
+          <div class="ctrl-group">
+            <label for="gbName">Character Name</label>
+            <input type="text" id="gbName" value="${escapeHTML(d.name)}" placeholder="Leave blank for random name" oninput="guidedDraft.name=this.value" />
+          </div>
+          <div class="ctrl-group">
+            <label for="gbTrait1">Trait 1</label>
+            <select id="gbTrait1" onchange="guidedDraft.trait1=this.value; renderGuidedBuild();">
+              ${GAME.traits.map(tr => `<option value="${escapeHTML(tr.id)}" ${tr.id === d.trait1 ? "selected" : ""}>${escapeHTML(tr.id)}</option>`).join("")}
+            </select>
+            <div style="font-size:0.71rem; color:var(--muted); margin-top:2px;">${escapeHTML(t1.text)}</div>
+          </div>
+          <div class="ctrl-group">
+            <label for="gbTrait2">Trait 2</label>
+            <select id="gbTrait2" onchange="guidedDraft.trait2=this.value; renderGuidedBuild();">
+              ${GAME.traits.map(tr => `<option value="${escapeHTML(tr.id)}" ${tr.id === d.trait2 ? "selected" : ""}>${escapeHTML(tr.id)}</option>`).join("")}
+            </select>
+            <div style="font-size:0.71rem; color:var(--muted); margin-top:2px;">${escapeHTML(t2.text)}</div>
+          </div>
+        `;
+      } else if (guidedStep === 2) {
+        tip = "Roll-under (3d6 ≤ stat): higher is better. Assign 15, 13, 11, 9 across your four stats (swapping automatically so none are lost) or Roll Random.";
+        const previewAttrs = computeGuidedAttrs(d);
+        const statMeta = [
+          { key: "Body", hint: "Melee & Carry Slots" },
+          { key: "Reflexes", hint: "Ranged, Dodge & Stealth" },
+          { key: "Mind", hint: "Spells & Search" },
+          { key: "Spirit", hint: "Death Saves, Social & Bless/Speak" }
+        ];
+
+        stepBody = `
+          <div class="two-col" style="margin-bottom:8px;">
+            <button type="button" class="btn-mini" style="${d.attrMode === "standard" ? "background:var(--util-blue); color:#fff; border-color:var(--util-blue);" : ""}" onclick="guidedDraft.attrMode='standard'; renderGuidedBuild();">Standard (15/13/11/9)</button>
+            <button type="button" class="btn-mini" style="${d.attrMode === "random" ? "background:var(--util-blue); color:#fff; border-color:var(--util-blue);" : ""}" onclick="rollGuidedRandomAttrs();">🎲 Roll Random</button>
+          </div>
+          ${d.attrMode === "standard" ? `
+            <div class="two-col" style="margin-bottom:8px;">
+              ${statMeta.map(m => `
+                <div class="ctrl-group" style="margin-bottom:4px;">
+                  <label for="gbStat_${m.key}">${m.key}</label>
+                  <select id="gbStat_${m.key}" onchange="setGuidedSpreadStat('${m.key}', this.value)">
+                    ${GUIDED_STANDARD_SPREAD.map(val => `<option value="${val}" ${d.spreadAssignment[m.key] === val ? "selected" : ""}>${val}</option>`).join("")}
+                  </select>
+                  <div style="font-size:0.65rem; color:var(--muted);">${m.hint}</div>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+          <div class="guided-summary">
+            <strong>Mind:</strong> ≤${previewAttrs.Mind} • <strong>Body:</strong> ≤${previewAttrs.Body}<br/>
+            <strong>Reflexes:</strong> ≤${previewAttrs.Reflexes} • <strong>Spirit:</strong> ≤${previewAttrs.Spirit}
+          </div>
+        `;
+      } else if (guidedStep === 3) {
+        tip = "Armor absorbs hits before your HP drops. Shields add +1 hit pip in a free hand (not with a 2-handed weapon).";
+        stepBody = `
+          <div class="ctrl-group">
+            <label for="gbArmor">Starting Armor</label>
+            <select id="gbArmor" onchange="guidedDraft.armorId=this.value; renderGuidedBuild();">
+              ${armList.map(a => `<option value="${escapeHTML(a.id)}" ${a.id === d.armorId ? "selected" : ""}>${escapeHTML(a.title)} (${a.hits} Hit)</option>`).join("")}
+            </select>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; text-transform:none; font-size:0.78rem; color:var(--ink); cursor:pointer;">
+            <input type="checkbox" style="width:auto;" ${d.hasShield ? "checked" : ""} ${shieldBlocked ? "disabled" : ""} onchange="guidedDraft.hasShield=this.checked; renderGuidedBuild();" />
+            Include Shield (+1 Hit)${shieldBlocked ? " (disabled: 2-handed weapon)" : ""}
+          </label>
+        `;
+      } else if (guidedStep === 4) {
+        tip = "Start with a melee/ranged weapon or two basic Level 1 spell scrolls (spells check 3d6 ≤ Mind).";
+        stepBody = `
+          <div class="two-col" style="margin-bottom:8px;">
+            <button type="button" class="btn-mini" style="${d.kitMode === "weapon" ? "background:var(--util-blue); color:#fff; border-color:var(--util-blue);" : ""}" onclick="guidedDraft.kitMode='weapon'; renderGuidedBuild();">⚔️ Weapon</button>
+            <button type="button" class="btn-mini" style="${d.kitMode === "spells" ? "background:var(--util-blue); color:#fff; border-color:var(--util-blue);" : ""}" onclick="guidedDraft.kitMode='spells'; renderGuidedBuild();">✨ 2 Spells</button>
+          </div>
+          ${d.kitMode === "weapon" ? `
+            <div class="ctrl-group">
+              <label for="gbWeapon">Starting Weapon</label>
+              <select id="gbWeapon" onchange="guidedDraft.weaponId=this.value; renderGuidedBuild();">
+                ${wepList.map(w => `<option value="${escapeHTML(w.id)}" ${w.id === d.weaponId ? "selected" : ""}>${escapeHTML(w.title)} (${w.dmg})</option>`).join("")}
+              </select>
+            </div>
+          ` : `
+            <div class="ctrl-group">
+              <label for="gbSpell1">Spell Scroll 1</label>
+              <select id="gbSpell1" onchange="guidedDraft.spell1Id=this.value;">
+                ${spList.map(sp => `<option value="${escapeHTML(sp.id)}" ${sp.id === d.spell1Id ? "selected" : ""}>${escapeHTML(sp.title)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <label for="gbSpell2">Spell Scroll 2</label>
+              <select id="gbSpell2" onchange="guidedDraft.spell2Id=this.value;">
+                ${spList.map(sp => `<option value="${escapeHTML(sp.id)}" ${sp.id === d.spell2Id ? "selected" : ""}>${escapeHTML(sp.title)}</option>`).join("")}
+              </select>
+            </div>
+          `}
+        `;
+      } else {
+        tip = "Includes starting Torches, Rope, Rations, Gold Pouch, plus Arrows/Bolts if you picked a ranged weapon.";
+        const summaryAttrs = computeGuidedAttrs(d);
+        const armObj = armList.find(a => a.id === d.armorId) || armList[0];
+        const kitSummary = d.kitMode === "weapon"
+          ? `${escapeHTML(chosenWep.title)} (${escapeHTML(chosenWep.dmg)})`
+          : `${escapeHTML(spList.find(s => s.id === d.spell1Id)?.title || "Spell 1")} + ${escapeHTML(spList.find(s => s.id === d.spell2Id)?.title || "Spell 2")}`;
+
+        stepBody = `
+          <div class="guided-summary">
+            <div><strong>Name:</strong> ${escapeHTML(d.name.trim() || "(Random Name)")}</div>
+            <div><strong>Traits:</strong> ${escapeHTML(d.trait1)} • ${escapeHTML(d.trait2)}</div>
+            <div><strong>Stats:</strong> M ${summaryAttrs.Mind} / B ${summaryAttrs.Body} / R ${summaryAttrs.Reflexes} / S ${summaryAttrs.Spirit}</div>
+            <div><strong>Defense:</strong> ${escapeHTML(armObj.title)}${d.hasShield ? " + Shield" : ""}</div>
+            <div><strong>Kit:</strong> ${kitSummary}</div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="guided-head">
+          <span>Step ${guidedStep} of 5</span>
+          <button type="button" class="del-item-btn" title="Close Guided Build" onclick="toggleGuidedBuild()">×</button>
+        </div>
+        <div class="guided-tip">${tip}</div>
+        ${stepBody}
+        <div class="guided-nav">
+          <button type="button" class="btn-mini" ${guidedStep === 1 ? "disabled" : ""} onclick="setGuidedStep(${guidedStep - 1})">← Back</button>
+          ${guidedStep < 5
+            ? `<button type="button" class="btn-mini" style="background:var(--util-blue); color:#fff; border-color:var(--util-blue);" onclick="setGuidedStep(${guidedStep + 1})">Next →</button>`
+            : `<button type="button" class="btn-mini" style="background:var(--accent); color:#fff; border-color:var(--accent);" onclick="finishGuidedBuild()">✓ Finish Build</button>`
+          }
+        </div>
+      `;
+    }
+
+    function finishGuidedBuild() {
+      if (!guidedDraft || !GAME) return;
+      const d = guidedDraft;
+      const next = createBlankState();
+      next.name = d.name.trim() || pick(GAME.names);
+      next.martialScaling = !!document.getElementById("martialHouseRule").checked;
+      next.attrs = computeGuidedAttrs(d);
+      next.trait1 = d.trait1;
+      next.trait2 = d.trait2;
+      next.maxHP = Math.max(3, d6()) + 2;
+      next.curHP = next.maxHP;
+      next.gold = d6() + d6();
+
+      const items = [];
+      const armorTpl = GAME.catalog.find(i => i.id === d.armorId) || GAME.catalog.find(i => i.cat === "armor" && i.id !== "shield");
+      if (armorTpl) items.push(createItemInstance(armorTpl, true));
+
+      if (d.kitMode === "weapon") {
+        const wepTpl = GAME.catalog.find(i => i.id === d.weaponId && i.cat === "weapon") || GAME.catalog.find(i => i.cat === "weapon");
+        if (wepTpl) {
+          items.push(createItemInstance(wepTpl, true));
+          if (wepTpl.hands !== 2 && d.hasShield) {
+            items.push(createItemInstance(GAME.catalog.find(i => i.id === "shield"), true));
+          }
+          if (wepTpl.wType && wepTpl.wType.startsWith("ranged")) {
+            items.push(createItemInstance(GAME.catalog.find(i => i.id === "sh_arrows"), false));
+          }
+        }
+      } else {
+        if (d.hasShield) {
+          items.push(createItemInstance(GAME.catalog.find(i => i.id === "shield"), true));
+        }
+        [d.spell1Id, d.spell2Id].forEach(spId => {
+          const spTpl = GAME.catalog.find(i => i.id === spId && i.cat === "spell");
+          if (spTpl) items.push(createItemInstance(spTpl, false));
+        });
+      }
+
+      ["sh_torches", "sh_rope", "sh_rations"].forEach(id => {
+        const tpl = GAME.catalog.find(i => i.id === id);
+        if (tpl) items.push(createItemInstance(tpl, false));
+      });
+      items.push(GOLD_POUCH_TEMPLATE());
+      next.items = items;
+
+      state = next;
+      guidedOpen = false;
+      guidedStep = 1;
+      renderGuidedBuild();
+      pushHistory(`🧭 Built ${escapeHTML(state.name)} (Lvl 1, ${state.maxHP} HP, ${state.gold} gp).`);
+      renderDrawer();
+      renderSheet();
+      switchTab("gear");
+    }
+
+    function showRollToast(html) {
+      const toast = document.getElementById("rollToast");
+      const textEl = document.getElementById("rollToastText");
+      if (!toast || !textEl) return;
+      textEl.innerHTML = html;
+      toast.classList.add("show");
+      if (rollToastTimer) clearTimeout(rollToastTimer);
+      rollToastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+        rollToastTimer = null;
+      }, 10000);
+    }
+
+    function dismissRollToast() {
+      const toast = document.getElementById("rollToast");
+      if (toast) toast.classList.remove("show");
+      if (rollToastTimer) {
+        clearTimeout(rollToastTimer);
+        rollToastTimer = null;
+      }
+    }
+
+    function pushHistory(text, showPopup = true) {
+      rollHistory.unshift(text);
+      if (rollHistory.length > 30) rollHistory.pop();
+      if (showPopup) showRollToast(text);
+    }
+
+    function clearHistory() {
+      rollHistory = ["Log cleared."];
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyList");
+      if (box) box.innerHTML = rollHistory.map(line => `<div class="history-entry">${line}</div>`).join("");
+    }
+
+    function autoSaveDraft() {
+      try { localStorage.setItem("d6d_v23_autosave", JSON.stringify(state)); } catch (e) {}
+    }
+
+    function healCharacter(amount) {
+      const { bonusHP } = getEffectiveStats();
+      const cap = Math.max(1, state.maxHP + bonusHP);
+      const before = state.curHP;
+      state.curHP = Math.min(cap, state.curHP + amount);
+      return state.curHP - before;
+    }
+
+    function claimShortRestHP() {
+      const used = state.shortRestsUsed || 0;
+      if (used >= 4) {
+        alert("Max 4 short rests tracked today! Click '🌅 New Day' to reset.");
+        return;
+      }
+      state.shortRestsUsed = used + 1;
+      const gained = healCharacter(1);
+      pushHistory(`😴 Claimed Short Rest #${state.shortRestsUsed}/4: +${gained} HP.`);
+      renderSheet();
+    }
+
+    function getSpellMaxCasts(item) {
+      return (item.minLevel || 1) >= 3 ? Math.floor(state.level / 2) : state.level;
+    }
+
+    function getMaxTrinkets() {
+      return Math.ceil(state.level / 2);
+    }
+
+    function getMartialBonus() {
+      return state.martialScaling ? Math.floor((state.level - 1) / 2) : 0;
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabBtnGen").classList.toggle("active", tab === "gen");
+      document.getElementById("tabBtnGear").classList.toggle("active", tab === "gear");
+      document.getElementById("tabGen").classList.toggle("active", tab === "gen");
+      document.getElementById("tabGear").classList.toggle("active", tab === "gear");
+      if (tab === "gear") renderDrawer();
+      if (tab === "gen") renderGuidedBuild();
+    }
+
+    function toggleFullCatalogMode() {
+      if (activeMerchantIds) {
+        activeMerchantIds = null;
+        showAllHonorCatalog = false;
+      } else {
+        showAllHonorCatalog = !showAllHonorCatalog;
+      }
+      updateMerchantBanner();
+      renderDrawer();
+    }
+
+    function updateMerchantBanner() {
+      const statusEl = document.getElementById("merchantStatus");
+      if (activeMerchantIds) {
+        statusEl.innerHTML = `<span>Store: <strong style="color:var(--accent);">DM Trader Cart (${activeMerchantIds.length}+Staples)</strong></span>
+                              <button class="btn-mini" style="padding:2px 6px;" onclick="toggleFullCatalogMode()">Clear Trader</button>`;
+      } else if (showAllHonorCatalog) {
+        statusEl.innerHTML = `<span>Store: <strong>All Items (Honor Mode)</strong></span>
+                              <button class="btn-mini" style="padding:2px 6px;" onclick="toggleFullCatalogMode()">Town Staples Only</button>`;
+      } else {
+        statusEl.innerHTML = `<span>Store: <strong>Town Staples Only</strong></span>
+                              <button class="btn-mini" style="padding:2px 6px;" onclick="toggleFullCatalogMode()">Show All Items</button>`;
+      }
+    }
+
+    function redeemCode() {
+      const input = document.getElementById("claimCodeInput");
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      if (raw.startsWith("M:")) {
+        activeMerchantIds = raw.slice(2).split(",").map(s => s.trim()).filter(Boolean);
+        showAllHonorCatalog = false;
+        input.value = "";
+        updateMerchantBanner();
+        renderDrawer();
+        pushHistory(`🛒 Loaded DM Merchant Stock (${activeMerchantIds.length} special items + Town Staples).`);
+        renderSheet();
+        return;
+      }
+
+      if (raw.startsWith("G:")) {
+        const amt = parseInt(raw.slice(2), 10) || 0;
+        if (amt > 0) {
+          state.gold += amt;
+          input.value = "";
+          pushHistory(`🪙 Claimed ${amt} gp into Gold Pouch.`);
+          renderDrawer();
+          renderSheet();
+        }
+        return;
+      }
+
+      if (raw.startsWith("T:")) {
+        const [, catId, effId = "m0"] = raw.split(":");
+        const tpl = GAME.catalog.find(c => c.id === catId);
+        if (!tpl) { alert("Unknown trinket code."); return; }
+        const inst = createItemInstance(tpl, false);
+        inst.effectId = effId;
+        inst.identified = false;
+        insertOrStackItem(inst);
+        input.value = "";
+        pushHistory(`🔮 Claimed Mysterious ${escapeHTML(tpl.title)}.`);
+        renderSheet();
+        return;
+      }
+
+      if (raw.startsWith("L:")) {
+        const tpl = GAME.catalog.find(c => c.id === raw.slice(2).trim());
+        if (!tpl) { alert("Unknown item code."); return; }
+        insertOrStackItem(createItemInstance(tpl, false));
+        input.value = "";
+        pushHistory(`🎒 Claimed ${escapeHTML(tpl.title)}.`);
+        renderSheet();
+        return;
+      }
+
+      alert("Unrecognized code. Codes start with L: (Loot), T: (Trinket), G: (Gold), or M: (Merchant).");
+    }
+
+    function initDropdowns() {
+      updateMerchantBanner();
+      renderDrawer();
+      renderSavedRoster();
+      renderGuidedBuild();
+    }
+
+    function filterDrawer(cat, btn) {
+      currentDrawerFilter = cat;
+      document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderDrawer();
+    }
+
+    function renderDrawer() {
+      const list = document.getElementById("drawerList");
+      let pool = GAME.catalog;
+
+      if (activeMerchantIds) {
+        pool = pool.filter(i => i.alwaysStocked || activeMerchantIds.includes(i.id));
+      } else if (!showAllHonorCatalog) {
+        pool = pool.filter(i => i.alwaysStocked);
+      }
+
+      const filtered = currentDrawerFilter === "all" ? pool : pool.filter(item => item.cat === currentDrawerFilter);
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="font-size:0.78rem; color:#5c564e; font-style:italic; padding:8px;">No items in this category in current store stock. Click "Show All Items" or paste a DM Merchant Code.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const reqLvl = item.minLevel || 1;
+        const locked = state.level < reqLvl;
+        const canAfford = state.gold >= item.price && !locked;
+        const qtyLabel = item.stackable ? ` (x${item.defaultQty})` : "";
+
+        let extraClass = "";
+        if (item.cat === "weapon" || item.cat === "armor") extraClass = item.slots === 2 ? "combat-2" : "combat-1";
+        else if (item.cat === "spell") extraClass = `sp-${item.school}${reqLvl >= 3 ? " master-spell" : ""}`;
+        else if (item.cat === "trinket") extraClass = "trinket-b";
+        if (locked) extraClass += " locked-item";
+
+        return `
+          <div class="drawer-item ${extraClass}"
+               draggable="${!locked}"
+               ondragstart="handleDrawerDragStart(event, '${item.id}')">
+            <div class="drawer-info">
+              <div class="drawer-title">
+                ${escapeHTML(item.title)}${qtyLabel}
+                <span style="font-weight:400; color:#5c564e;">(${item.price}gp)</span>
+                ${locked ? `<span style="color:var(--accent); font-size:0.68rem;">🔒 Lvl ${reqLvl}</span>` : ""}
+              </div>
+              <div class="drawer-sub">${escapeHTML(item.desc)}</div>
+            </div>
+            <div class="drawer-btns">
+              <button class="buy-btn" ${canAfford ? "" : "disabled"} onclick="acquireCatalogItem('${item.id}', true)">Buy ${item.price}g</button>
+              <button class="free-add-btn" ${locked ? "disabled" : ""} onclick="acquireCatalogItem('${item.id}', false)">+ Free</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function handleDrawerDragStart(ev, catalogId) {
+      const item = GAME.catalog.find(i => i.id === catalogId);
+      if (item && (item.minLevel || 1) > state.level) { ev.preventDefault(); return; }
+      ev.dataTransfer.setData("text/plain", `new:${catalogId}`);
+    }
+
+    function handleCardDragStart(ev, itemIdx) { ev.dataTransfer.setData("text/plain", `move:${itemIdx}`); }
+    function handleCardDragOver(ev, el) { ev.preventDefault(); el.classList.add("drop-target"); }
+    function handleCardDragLeave(el) { el.classList.remove("drop-target"); }
+
+    function clearDragHighlights() {
+      document.querySelectorAll(".drop-target").forEach(e => e.classList.remove("drop-target"));
+      const zone = document.getElementById("invDropZone");
+      if (zone) zone.classList.remove("drag-over");
+    }
+
+    function handleCardDrop(ev, targetIdx) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      clearDragHighlights();
+      const payload = ev.dataTransfer.getData("text/plain");
+      if (!payload) return;
+
+      if (payload.startsWith("move:")) {
+        const fromIdx = parseInt(payload.slice(5), 10);
+        if (!isNaN(fromIdx) && fromIdx !== targetIdx && state.items[fromIdx]) {
+          const [moved] = state.items.splice(fromIdx, 1);
+          state.items.splice(targetIdx, 0, moved);
+          renderSheet();
+        }
+      } else if (payload.startsWith("new:")) {
+        const template = GAME.catalog.find(i => i.id === payload.slice(4));
+        if (template && state.level >= (template.minLevel || 1)) {
+          state.items.splice(targetIdx, 0, createItemInstance(template, false));
+          renderSheet();
+        }
+      }
+    }
+
+    function handleZoneDragOver(ev) { ev.preventDefault(); document.getElementById("invDropZone").classList.add("drag-over"); }
+    function handleZoneDragLeave() { const z = document.getElementById("invDropZone"); if (z) z.classList.remove("drag-over"); }
+    function handleZoneDrop(ev) {
+      ev.preventDefault();
+      clearDragHighlights();
+      const payload = ev.dataTransfer.getData("text/plain");
+      if (!payload) return;
+      if (payload.startsWith("new:")) acquireCatalogItem(payload.slice(4), false);
+      else if (payload.startsWith("move:")) {
+        const fromIdx = parseInt(payload.slice(5), 10);
+        if (!isNaN(fromIdx) && state.items[fromIdx]) {
+          const [moved] = state.items.splice(fromIdx, 1);
+          state.items.push(moved);
+          renderSheet();
+        }
+      }
+    }
+
+    function rollRandomTrinketEffectId() {
+      const r = Math.random();
+      if (r < 0.60) return "m0";
+      const boons = GAME.trinketEffects.filter(e => e.type === "boon");
+      const curses = GAME.trinketEffects.filter(e => e.type === "curse");
+      return r < 0.85 ? pick(boons).id : pick(curses).id;
+    }
+
+    function createItemInstance(template, autoEquip = false) {
+      const copy = { ...template };
+      if (copy.cat === "weapon" || copy.cat === "armor" || copy.cat === "trinket" || copy.isHeldLight) {
+        copy.equipped = autoEquip;
+      }
+      if (copy.stackable) copy.qty = copy.defaultQty || 1;
+      if (copy.cat === "armor") copy.brokenHits = 0;
+      if (copy.cat === "spell") copy.usedCasts = 0;
+      if (copy.cat === "trinket") {
+        copy.effectId = rollRandomTrinketEffectId();
+        copy.identified = false;
+      }
+      return copy;
+    }
+
+    function insertOrStackItem(newInst) {
+      if (newInst.stackable) {
+        const maxS = newInst.maxStack || 10;
+        let rem = newInst.qty || newInst.defaultQty || 1;
+        for (const existing of state.items) {
+          if (existing.id === newInst.id && (existing.qty || 1) < maxS) {
+            const add = Math.min(maxS - (existing.qty || 1), rem);
+            existing.qty = (existing.qty || 1) + add;
+            rem -= add;
+            if (rem <= 0) break;
+          }
+        }
+        if (rem <= 0) return;
+        newInst.qty = rem;
+      }
+      const goldIdx = state.items.findIndex(it => it.cat === "gold");
+      if (goldIdx >= 0) state.items.splice(goldIdx, 0, newInst);
+      else state.items.push(newInst);
+    }
+
+    function consumeOneFromSlot(idx) {
+      const it = state.items[idx];
+      if (!it) return;
+      if (it.stackable && (it.qty || 1) > 1) it.qty -= 1;
+      else state.items.splice(idx, 1);
+    }
+
+    function adjustItemQty(idx, delta) {
+      const item = state.items[idx];
+      if (!item || !item.stackable) return;
+      const next = (item.qty || 1) + delta;
+      if (next <= 0) state.items.splice(idx, 1);
+      else item.qty = Math.min(item.maxStack || 10, next);
+      renderSheet();
+    }
+
+    function getItemSellPrice(it) {
+      const base = it.price || 5;
+      return (it.stackable && it.defaultQty)
+        ? Math.max(1, Math.round((base * (it.qty || 1)) / it.defaultQty))
+        : base;
+    }
+
+    function acquireCatalogItem(catalogId, isPurchase) {
+      const template = GAME.catalog.find(i => i.id === catalogId);
+      if (!template || state.level < (template.minLevel || 1)) return;
+      if (isPurchase) {
+        if (state.gold < template.price) return;
+        state.gold -= template.price;
+      }
+      const inst = createItemInstance(template, false);
+      if (isPurchase && inst.cat === "trinket") {
+        inst.effectId = "m0";
+        inst.identified = true;
+      }
+      insertOrStackItem(inst);
+      if (isPurchase) pushHistory(`🛒 Bought ${escapeHTML(template.title)} (-${template.price} gp).`);
+      renderDrawer();
+      renderSheet();
+    }
+
+    function isBoundCursedItem(item) {
+      if (!item || !item.equipped || !item.effectId) return false;
+      const eff = GAME.trinketEffects.find(e => e.id === item.effectId);
+      return !!(eff && eff.cursed);
+    }
+
+    function sellItem(idx) {
+      const item = state.items[idx];
+      if (!item || item.cat === "gold") return;
+      if (isBoundCursedItem(item)) {
+        alert("This trinket is CURSED and bound to you! Cleanse it first before selling.");
+        return;
+      }
+      const val = getItemSellPrice(item);
+      state.items.splice(idx, 1);
+      state.gold += val;
+      state.soldProgressGP = (state.soldProgressGP || 0) + val;
+
+      let xpGain = 0;
+      while (state.soldProgressGP >= 300) {
+        state.soldProgressGP -= 300;
+        state.xp += 2;
+        xpGain += 2;
+      }
+      pushHistory(`🪙 Sold ${escapeHTML(item.title)} (+${val} gp).${xpGain ? ` 🎉 +${xpGain} XP from 300 gp loot!` : ""}`);
+      renderDrawer();
+      renderSheet();
+    }
+
+    function removeItem(idx) {
+      const item = state.items[idx];
+      if (!item || item.cat === "gold") return;
+      if (isBoundCursedItem(item)) {
+        alert("Cursed trinkets cannot be dropped while bound to you! Cleanse it first.");
+        return;
+      }
+      state.items.splice(idx, 1);
+      renderSheet();
+    }
+
+    function handleGoldInput(el) {
+      const raw = el.value.trim();
+      if (raw.startsWith("+") || raw.startsWith("-")) {
+        const delta = parseInt(raw, 10);
+        if (!isNaN(delta)) {
+          state.gold = Math.max(0, state.gold + delta);
+          pushHistory(`🪙 Gold: ${delta >= 0 ? "+" : ""}${delta} gp (Total: ${state.gold} gp).`);
+        }
+      } else {
+        const val = parseInt(raw, 10);
+        if (!isNaN(val)) state.gold = Math.max(0, val);
+      }
+      renderDrawer();
+      renderSheet();
+    }
+
+    function addActiveEffect(effObj) {
+      state.activeEffects = state.activeEffects || [];
+      if (effObj.key) {
+        const existingIdx = state.activeEffects.findIndex(e => e.key === effObj.key);
+        if (existingIdx >= 0) state.activeEffects.splice(existingIdx, 1);
+      }
+      state.activeEffects.push({
+        uid: Math.random().toString(36).slice(2, 8),
+        ...effObj
+      });
+    }
+
+    function removeActiveEffect(uid) {
+      state.activeEffects = (state.activeEffects || []).filter(e => e.uid !== uid);
+      renderSheet();
+    }
+
+    function triggerSpellCast(idx, rollMeta = null) {
+      const item = state.items[idx];
+      if (!item || item.cat !== "spell") return;
+      const maxCasts = getSpellMaxCasts(item);
+      const used = Math.min(maxCasts, item.usedCasts || 0);
+      if (used >= maxCasts) return;
+
+      item.usedCasts = used + 1;
+      const notes = [];
+
+      if (rollMeta) {
+        if (item.spellKind === "attack" && item.spellDmg) {
+          const raw = evalDiceExpr(item.spellDmg);
+          const dmg = rollMeta.isCrit ? raw + evalDiceExpr(item.spellDmg) : raw;
+          notes.push(`<strong>${dmg} dmg</strong> (${escapeHTML(item.spellDmg)}${rollMeta.isCrit ? " ×2 CRIT" : ""})`);
+        } else if (item.spellKind === "heal" && item.healDice) {
+          const raw = evalDiceExpr(item.healDice);
+          const amt = rollMeta.isCrit ? raw + evalDiceExpr(item.healDice) : raw;
+          notes.push(`<strong>+${amt} HP</strong> (${escapeHTML(item.healDice)}${rollMeta.isCrit ? " ×2 CRIT" : ""})`);
+        }
+      }
+
+      if (item.duration) {
+        const turns = typeof item.duration === "number" ? item.duration : evalDiceExpr(item.duration);
+        const undeadBonus = item.id === "sp_bless" ? Math.min(6, 2 + state.level) : 0;
+        addActiveEffect({
+          key: `sp_${item.id}`,
+          label: undeadBonus ? `Bless (+${undeadBonus} vs Undead)` : (item.effectLabel || item.title.replace("Scroll: ", "")),
+          turns,
+          grantsVision: !!item.grantsVision,
+          mvMult: item.effectKey === "haste" ? 3 : 1,
+          undeadDmgBonus: undeadBonus
+        });
+        notes.push(`${turns}t timer active`);
+      }
+
+      const detailStr = notes.length ? ` → ${notes.join(" • ")}` : "";
+      if (rollMeta) {
+        pushHistory(`✨ ${escapeHTML(item.title)} (Mind ≤${rollMeta.target}): Rolled ${rollMeta.total} ${rollMeta.isCrit ? "🌟 CRIT" : "✅"}${detailStr}`);
+      } else {
+        pushHistory(`✦ Marked cast on ${escapeHTML(item.title)}${detailStr}.`);
+      }
+      renderSheet();
+    }
+
+    function handleSpellPipClick(idx, pipIdx) {
+      const item = state.items[idx];
+      if (!item || item.cat !== "spell") return;
+      const maxCasts = getSpellMaxCasts(item);
+      const used = Math.min(maxCasts, item.usedCasts || 0);
+
+      if (pipIdx >= used) {
+        triggerSpellCast(idx, null);
+      } else {
+        item.usedCasts = pipIdx;
+        state.activeEffects = (state.activeEffects || []).filter(e => e.key !== `sp_${item.id}`);
+        pushHistory(`✧ Unmarked cast pip on ${escapeHTML(item.title)}.`);
+        renderSheet();
+      }
+    }
+
+	function getSpellCheckStat(item) {
+      return /^spirit check:/i.test(item?.desc || "") ? "Spirit" : "Mind";
+    }
+
+    function rollSpellAction(idx) {
+      const item = state.items[idx];
+      if (!item || item.cat !== "spell") return;
+      const maxCasts = getSpellMaxCasts(item);
+      if ((item.usedCasts || 0) >= maxCasts) {
+        alert("No daily casts remaining on this scroll! Click '🌅 New Day' to reset.");
+        return;
+      }
+
+      const { effAttrs, isJinxed } = getEffectiveStats();
+      const checkStat = getSpellCheckStat(item);
+      const target = effAttrs[checkStat];
+      const res = roll3d6Against(target, isJinxed);
+
+      if (!res.success) {
+        pushHistory(`✨ ${escapeHTML(item.title)} (Mind ≤${target}): Rolled ${res.total} [${res.dice.join("+")}] → ${res.isFumble ? "💥 FUMBLE" : "❌ FAIL"} (pip not spent).`);
+        renderSheet();
+        return;
+      }
+
+      triggerSpellCast(idx, { ...res, target });
+    }
+
+    function advanceEffectTurns() {
+      const effects = state.activeEffects || [];
+      if (effects.length === 0) return;
+
+      const notes = [];
+      const expired = [];
+
+      effects.forEach(ef => {
+        if (ef.poisonDice === "1d4") {
+          const pDmg = d4();
+          state.curHP = Math.max(0, state.curHP - pDmg);
+          notes.push(`Poison -${pDmg} HP`);
+        } else if (ef.burnDmg) {
+          state.curHP = Math.max(0, state.curHP - ef.burnDmg);
+          notes.push(`Burn -${ef.burnDmg} HP`);
+        }
+        ef.turns -= 1;
+        if (ef.turns <= 0) expired.push(escapeHTML(ef.label));
+      });
+
+      state.activeEffects = effects.filter(ef => ef.turns > 0);
+      let msg = "⏭ End Turn (-1t).";
+      if (notes.length) msg += ` [${notes.join(", ")}]`;
+      if (expired.length) msg += ` Expired: ${expired.join(", ")}.`;
+      pushHistory(msg);
+      renderSheet();
+    }
+
+    function addQuickCondition(type) {
+      if (type === "poison") {
+        const t = d6();
+        addActiveEffect({ key: "cond_poison", label: "Venomous (1d4/turn)", turns: t, isDebuff: true, poisonDice: "1d4" });
+        pushHistory(`☠️ Added Venomous (${t}t).`);
+      } else if (type === "braineater") {
+        addActiveEffect({ key: "cond_brain", label: "Brain Eater (-2 Mind)", turns: 6, isDebuff: true, attrMod: { Mind: -2 } });
+        pushHistory(`🧠 Added Brain Eater (-2 Mind, 6t).`);
+      } else if (type === "burn") {
+        addActiveEffect({ key: "cond_burn", label: "Burning (1/turn)", turns: 3, isDebuff: true, burnDmg: 1 });
+        pushHistory(`🔥 Added Burning (1/turn, 3t).`);
+      }
+      renderSheet();
+    }
+
+    function applyAllyBuff(buffType) {
+      if (buffType === "bless") {
+        const bonus = Math.min(6, 2 + state.level);
+        addActiveEffect({ key: "buff_bless", label: `Bless (+${bonus} vs Undead)`, turns: 3, undeadDmgBonus: bonus });
+        pushHistory(`✨ Bless Weapon active (+${bonus} vs. Undead for 3t).`);
+      } else if (buffType === "haste") {
+        addActiveEffect({ key: "buff_haste", label: "Haste (3× MV)", turns: 3, mvMult: 3 });
+        pushHistory(`⚡ Haste active (3× MV for 3t).`);
+      } else if (buffType === "darksight") {
+        addActiveEffect({ key: "buff_darksight", label: "Darksight (9 sq)", turns: 7, grantsVision: true });
+        pushHistory(`👁️ Darksight active (7t).`);
+      }
+      renderSheet();
+    }
+
+    function dropLitTorch(idx) {
+      const item = state.items[idx];
+      if (!item || !item.isTorch) return;
+      item.equipped = false;
+      state.allyLight = true;
+      consumeOneFromSlot(idx);
+      addActiveEffect({ key: "floor_torch", label: "Floor Torch (4 sq)", turns: 12, grantsVision: true });
+      pushHistory(`🔥 Dropped lit torch (-1 Torch): Hands freed & 12t room light started.`);
+      renderSheet();
+    }
+
+    function useConsumableItem(idx) {
+      const item = state.items[idx];
+      if (!item) return;
+
+      if (item.consumableType === "heal") {
+        const roll = d6() + 1;
+        const gained = healCharacter(roll);
+        state.items.splice(idx, 1);
+        pushHistory(`🧪 Healing Potion: +${gained} HP (rolled ${roll}).`);
+      } else if (item.consumableType === "antidote") {
+        state.activeEffects = (state.activeEffects || []).filter(e => e.key !== "cond_poison");
+        addActiveEffect({ key: "pot_antidote", label: "Antidote (+2 Spirit)", turns: 5, attrMod: { Spirit: 2 } });
+        state.items.splice(idx, 1);
+        pushHistory(`🧪 Antidote: Cleared Poison & +2 Spirit (5t).`);
+      } else if (item.consumableType === "venom") {
+        state.venomHits = 3;
+        state.items.splice(idx, 1);
+        pushHistory(`🗡️ Blade Venom: +2 dmg on next 3 weapon hits.`);
+      } else if (item.consumableType === "nightvis") {
+        addActiveEffect({ key: "pot_nightvis", label: "Night Vision (9 sq)", turns: 10, grantsVision: true });
+        state.items.splice(idx, 1);
+        pushHistory(`👁️ Night Vision Tonic: Active for 10t.`);
+      } else if (item.consumableType === "spiritward") {
+        addActiveEffect({ key: "pot_spiritward", label: "Spirit Ward (+2 Spirit)", turns: 10, attrMod: { Spirit: 2 } });
+        state.items.splice(idx, 1);
+        pushHistory(`🛡️ Spirit Ward Elixir: +2 Spirit for 10t.`);
+      } else if (item.consumableType === "swiftness") {
+        addActiveEffect({ key: "pot_swiftness", label: "Swiftness (+2 MV)", turns: 3, mvMod: 2 });
+        state.items.splice(idx, 1);
+        pushHistory(`💨 Draught of Swiftness: +2 MV for 3t.`);
+      } else if (item.consumableType === "volatile") {
+        const splash = d6() + 1;
+        state.items.splice(idx, 1);
+        pushHistory(`💥 Threw Volatile Flask: ${splash} splash dmg (roll Reflexes).`);
+      }
+      renderSheet();
+    }
+
+    function eatRationFromSlot(idx) {
+      if (state.ateRationToday) {
+        alert("You have already eaten a Ration to heal today! Click '🌅 New Day' after resting to reset.");
+        return;
+      }
+      const gained = healCharacter(state.level);
+      state.ateRationToday = true;
+      consumeOneFromSlot(idx);
+      pushHistory(`🍖 Ate Ration: +${gained} HP (Lvl ${state.level}).`);
+      renderSheet();
+    }
+
+    function cookBeastMeat(idx) {
+      state.items.splice(idx, 1);
+      const count = Math.ceil(d6() / 2);
+      const copy = createItemInstance(GAME.catalog.find(c => c.id === "sh_rations"), false);
+      copy.qty = count;
+      insertOrStackItem(copy);
+      pushHistory(`🔥 Cooked Beast Meat → ${count} Ration(s).`);
+      renderSheet();
+    }
+
+    function repairArmorHit(idx) {
+      const item = state.items[idx];
+      if (!item || !item.brokenHits) return;
+      if (state.gold < 5) { alert("Blacksmith repair costs 5 gp per broken armor hit!"); return; }
+      state.gold -= 5;
+      item.brokenHits = Math.max(0, item.brokenHits - 1);
+      pushHistory(`🔨 Repaired 1 hit on ${escapeHTML(item.title)} (-5 gp).`);
+      renderDrawer();
+      renderSheet();
+    }
+
+    function identifyTrinket(idx) {
+      const item = state.items[idx];
+      if (!item || item.identified) return;
+      const detectScroll = state.items.find(it => it.id === "sp_detect" && (it.usedCasts || 0) < getSpellMaxCasts(it));
+      const eff = GAME.trinketEffects.find(e => e.id === item.effectId);
+      if (detectScroll) {
+        detectScroll.usedCasts = (detectScroll.usedCasts || 0) + 1;
+        item.identified = true;
+        pushHistory(`✨ Detect Magic on ${escapeHTML(item.title)} → ${escapeHTML(eff ? eff.name : "Mundane")}.`);
+      } else if (state.gold >= 20) {
+        state.gold -= 20;
+        item.identified = true;
+        pushHistory(`🔍 Identified ${escapeHTML(item.title)} (-20gp) → ${escapeHTML(eff ? eff.name : "Mundane")}.`);
+      } else {
+        alert("Need 20 gp or an unused Detect Magic cast—or equip blind!");
+        return;
+      }
+      renderDrawer();
+      renderSheet();
+    }
+
+    function cleanseTrinket(idx) {
+      const item = state.items[idx];
+      if (!item) return;
+      const hwIdx = state.items.findIndex(it => it.isHolyWater);
+      if (hwIdx >= 0) {
+        consumeOneFromSlot(hwIdx);
+        item.effectId = "m0";
+        item.equipped = false;
+        pushHistory(`💧 Cleansed curse on ${escapeHTML(item.title)} with Holy Water.`);
+      } else if (state.gold >= 30) {
+        state.gold -= 30;
+        item.effectId = "m0";
+        item.equipped = false;
+        pushHistory(`⛪ Cleansed curse on ${escapeHTML(item.title)} (-30gp).`);
+      } else {
+        alert("Need Holy Water or 30 gp to cleanse!");
+        return;
+      }
+      renderDrawer();
+      renderSheet();
+    }
+
+    function hasLightOrDarkvision() {
+      if (state.allyLight) return true;
+      const itemLit = state.items.some(it => it.isHeldLight && it.equipped);
+      const effectLit = (state.activeEffects || []).some(ef => ef.grantsVision && ef.turns > 0);
+      return itemLit || effectLit;
+    }
+
+    function isBlindedByDark() {
+      return !!state.inDarkness && !hasLightOrDarkvision();
+    }
+
+    function toggleDarkness() {
+      state.inDarkness = !state.inDarkness;
+      renderSheet();
+    }
+
+    function toggleEquipItem(idx) {
+      const item = state.items[idx];
+      if (!item) return;
+
+      if (item.equipped) {
+        if (isBoundCursedItem(item)) {
+          alert("CURSED! You cannot unequip this trinket until cleansed with Holy Water or 30 gp.");
+          renderSheet();
+          return;
+        }
+        item.equipped = false;
+        renderSheet();
+        return;
+      }
+
+      if (item.cat === "trinket") {
+        const maxT = getMaxTrinkets();
+        const eqTrinkets = state.items.filter(it => it.cat === "trinket" && it.equipped);
+        if (eqTrinkets.length >= maxT) {
+          const removable = eqTrinkets.find(it => !isBoundCursedItem(it));
+          if (!removable) {
+            alert(`All ${maxT} trinket slot(s) are locked by cursed items!`);
+            renderSheet();
+            return;
+          }
+          removable.equipped = false;
+        }
+        item.equipped = true;
+        if (!item.identified) {
+          item.identified = true;
+          const eff = GAME.trinketEffects.find(e => e.id === item.effectId);
+          pushHistory(`🔮 Equipped ${escapeHTML(item.title)} blind → ${escapeHTML(eff ? eff.name : "Mundane")}.`);
+        }
+        renderSheet();
+        return;
+      }
+
+      if (item.isHeldLight) {
+        state.items.forEach((other, i) => {
+          if (i !== idx && other.isHeldLight) other.equipped = false;
+          if (other.cat === "weapon" && other.hands === 2) other.equipped = false;
+        });
+        if (state.items.some(o => o.cat === "weapon" && o.equipped && o.hands === 1)) {
+          state.items.forEach(o => { if (o.id === "shield") o.equipped = false; });
+        }
+      } else if (item.cat === "armor") {
+        if (item.id === "shield") {
+          state.items.forEach((other, i) => {
+            if (i !== idx && other.id === "shield") other.equipped = false;
+            if (other.cat === "weapon" && other.hands === 2) other.equipped = false;
+          });
+          if (state.items.some(o => o.cat === "weapon" && o.equipped && o.hands === 1)) {
+            state.items.forEach(o => { if (o.isHeldLight) o.equipped = false; });
+          }
+        } else {
+          state.items.forEach((other, i) => {
+            if (i !== idx && other.cat === "armor" && other.id !== "shield") other.equipped = false;
+          });
+        }
+      } else if (item.cat === "weapon") {
+        state.items.forEach((other, i) => { if (i !== idx && other.cat === "weapon") other.equipped = false; });
+        if (item.hands === 2) {
+          state.items.forEach(other => {
+            if (other.id === "shield" || other.isHeldLight) other.equipped = false;
+          });
+        } else if (state.items.some(o => o.id === "shield" && o.equipped)) {
+          state.items.forEach(o => { if (o.isHeldLight) o.equipped = false; });
+        }
+      }
+
+      item.equipped = true;
+      renderSheet();
+    }
+
+    function toggleItemArmorPip(idx, pipIdx) {
+      const item = state.items[idx];
+      if (!item || !item.hits) return;
+      const intact = item.hits - (item.brokenHits || 0);
+      item.brokenHits = pipIdx < intact ? item.hits - pipIdx : item.hits - (pipIdx + 1);
+      renderSheet();
+    }
+
+    function toggleHPPip(index) {
+      state.curHP = index < state.curHP ? index : index + 1;
+      renderSheet();
+    }
+
+    function getEffectiveStats() {
+      const effAttrs = { ...state.attrs };
+      let bonusHP = 0, bonusMV = 0, bonusDmg = 0, undeadBonus = 0, mvMult = 1, isJinxed = false;
+
+      state.items.forEach(it => {
+        if (it.id === "tr_holy_sym" && it.equipped) {
+          effAttrs.Spirit = Math.min(18, effAttrs.Spirit + 1);
+        }
+        if (it.cat === "trinket" && it.equipped && it.effectId) {
+          const eff = GAME.trinketEffects.find(e => e.id === it.effectId);
+          if (eff) {
+            if (eff.hpMod) bonusHP += eff.hpMod;
+            if (eff.mvMod) bonusMV += eff.mvMod;
+            if (eff.dmgMod) bonusDmg += eff.dmgMod;
+            if (eff.jinxed) isJinxed = true;
+            if (eff.attrMod) {
+              Object.keys(eff.attrMod).forEach(k => {
+                effAttrs[k] = Math.max(1, Math.min(18, effAttrs[k] + eff.attrMod[k]));
+              });
+            }
+          }
+        }
+      });
+
+      (state.activeEffects || []).forEach(ef => {
+        if (ef.mvMod) bonusMV += ef.mvMod;
+        if (ef.mvMult && ef.mvMult > mvMult) mvMult = ef.mvMult;
+        if (ef.undeadDmgBonus) undeadBonus = Math.max(undeadBonus, ef.undeadDmgBonus);
+        if (ef.attrMod) {
+          Object.keys(ef.attrMod).forEach(k => {
+            effAttrs[k] = Math.max(1, Math.min(18, effAttrs[k] + ef.attrMod[k]));
+          });
+        }
+      });
+
+      if (isBlindedByDark()) {
+        effAttrs.Body = Math.max(1, effAttrs.Body - 3);
+        effAttrs.Reflexes = Math.max(1, effAttrs.Reflexes - 3);
+      }
+
+      const vBonus = (state.venomHits || 0) > 0 ? 2 : 0;
+      const totalFlatBonus = getMartialBonus() + bonusDmg + vBonus;
+
+      return { effAttrs, bonusHP, bonusMV, bonusDmg, vBonus, totalFlatBonus, undeadBonus, mvMult, isJinxed };
+    }
+
+    function getWeaponStats(weapon, stats, blindDark) {
+      const { effAttrs, totalFlatBonus, undeadBonus } = stats;
+      if (!weapon) {
+        const flat = totalFlatBonus - 1;
+        const formula = flat > 0 ? `1d6+${flat}` : flat < 0 ? `1d6${flat}` : "1d6";
+        return { isRanged: false, checkStat: "Body", target: effAttrs.Body, flatMod: flat, formula, rangeText: "", undeadBonus };
+      }
+
+      const isRanged = !!(weapon.wType && weapon.wType.startsWith("ranged"));
+      const checkStat = isRanged ? "Reflexes" : "Body";
+      let flatMod = totalFlatBonus;
+      if (weapon.dmg === "1d6+1") flatMod += 1;
+      else if (weapon.dmg === "1d6+2") flatMod += 2;
+      const formula = flatMod > 0 ? `1d6+${flatMod}` : flatMod < 0 ? `1d6${flatMod}` : "1d6";
+
+      let rangeText = "";
+      if (isRanged) {
+        const rawSq = weapon.wType === "ranged_light"
+          ? Math.ceil(effAttrs.Reflexes / 2)
+          : Math.max(1, effAttrs.Reflexes - 2);
+        const sq = blindDark ? Math.min(2, rawSq) : rawSq;
+        rangeText = ` • Range: ${sq} sq (${sq * 5} ft)${blindDark ? " [Dark]" : ""}`;
+      }
+
+      return { isRanged, checkStat, target: effAttrs[checkStat], flatMod, formula, rangeText, undeadBonus };
+    }
+
+    function formatWeaponReadout(weapon, stats, blindDark) {
+      const w = getWeaponStats(weapon, stats, blindDark);
+      const name = escapeHTML(weapon ? weapon.title : "Unarmed");
+      const undeadStr = w.undeadBonus > 0 ? ` <span class="bless-readout">(vs. Undead: +${w.undeadBonus} dmg)</span>` : "";
+      return `${name} • Roll 3d6 ≤ <strong>${w.target}</strong> (${w.checkStat}) • Dmg: <strong>${w.formula}</strong>${undeadStr}${w.rangeText}`;
+    }
+
+    function toggleAlchemyPanel() {
+      state.alchemyOpen = !state.alchemyOpen;
+      renderSheet();
+    }
+
+    function brewSelectedIngredients() {
+      const sel1 = document.getElementById("alchIng1");
+      const sel2 = document.getElementById("alchIng2");
+      if (!sel1 || !sel2) return;
+
+      const idx1 = parseInt(sel1.value, 10);
+      const idx2 = parseInt(sel2.value, 10);
+      if (isNaN(idx1) || isNaN(idx2) || idx1 === idx2) {
+        alert("Select two separate ingredient slots from your bag!");
+        return;
+      }
+
+      const id1 = state.items[idx1].id, id2 = state.items[idx2].id;
+      const [firstDel, secondDel] = idx1 > idx2 ? [idx1, idx2] : [idx2, idx1];
+      consumeOneFromSlot(firstDel);
+      consumeOneFromSlot(secondDel);
+
+      const { effAttrs, isJinxed } = getEffectiveStats();
+      const target = effAttrs.Mind;
+      const res = roll3d6Against(target, isJinxed);
+
+      const pair = [id1, id2].sort();
+      const matchedRecipe = (GAME.alchemyRecipes || []).find(rec => {
+        const rPair = [...rec.ingredients].sort();
+        return rPair[0] === pair[0] && rPair[1] === pair[1];
+      });
+
+      if (res.success) {
+        const resultTpl = GAME.catalog.find(c => c.id === (matchedRecipe ? matchedRecipe.resultId : "pot_volatile"));
+        if (resultTpl) {
+          insertOrStackItem(createItemInstance(resultTpl, false));
+          if (matchedRecipe && !matchedRecipe.isStarter && !(state.discoveredRecipes || []).includes(matchedRecipe.id)) {
+            state.discoveredRecipes = [...(state.discoveredRecipes || []), matchedRecipe.id];
+            pushHistory(`⚗️ Discovered Recipe! (Mind ${res.total} ≤${target}): Brewed ${escapeHTML(resultTpl.title)}.`);
+          } else {
+            pushHistory(`⚗️ Brewed ${escapeHTML(resultTpl.title)} (Mind ${res.total} ≤${target}).`);
+          }
+        }
+      } else if (res.isFumble || res.total >= target + 4) {
+        const boom = Math.max(1, d6() - 1);
+        state.curHP = Math.max(0, state.curHP - boom);
+        pushHistory(`💥 Alchemy Mishap (Mind ${res.total} >${target}): Took ${boom} dmg.`);
+      } else {
+        pushHistory(`🧪 Alchemy Fizzled (Mind ${res.total} >${target}).`);
+      }
+
+      renderSheet();
+    }
+
+    function newDayReset() {
+      state.activeEffects = [];
+      state.ateRationToday = false;
+      state.shortRestsUsed = 0;
+      const { bonusHP } = getEffectiveStats();
+      state.curHP = state.maxHP + bonusHP;
+      state.items.forEach(it => { if (it.cat === "spell") it.usedCasts = 0; });
+      pushHistory(`🌅 New Day: HP full, spell pips, short rests & ration limit reset, timers cleared.`);
+      renderSheet();
+    }
+
+    function clearEntireSheet() {
+      document.getElementById("martialHouseRule").checked = false;
+      guidedDraft = createGuidedDraft();
+      state = createBlankState();
+      pushHistory("🧹 Cleared character sheet to blank slate.");
+      renderDrawer();
+      renderSheet();
+      renderGuidedBuild();
+      switchTab("gen");
+    }
+
+    function generateCharacter() {
+      const next = createBlankState();
+      next.name = pick(GAME.names);
+      next.martialScaling = !!document.getElementById("martialHouseRule").checked;
+
+      const rolls = [0, 1, 2, 3].map(() => Math.min(16, d6() + d6() + d6())).sort((a, b) => b - a);
+      const pool = [...rolls.slice(0, 3), Math.min(16, d6() + d6() + d6())].sort((a, b) => b - a);
+
+      const attrKeys = ["Body", "Reflexes", "Mind", "Spirit"];
+      [...attrKeys].sort(() => Math.random() - 0.5).forEach((k, i) => next.attrs[k] = pool[i]);
+
+      next.trait1 = pick(GAME.traits).id;
+      next.trait2 = pick(GAME.traits.filter(t => t.id !== next.trait1)).id;
+
+      const armTemplates = GAME.catalog.filter(i => i.cat === "armor" && i.id !== "shield");
+      const armor = pick(armTemplates);
+
+      const weaponTemplates = GAME.catalog.filter(i => i.cat === "weapon" && i.shopPool !== false);
+      const basicSpells = GAME.catalog.filter(i => i.cat === "spell" && (i.minLevel || 1) <= 1);
+      let chosenWeapon = null, chosenSpells = [];
+
+      if (next.attrs.Mind >= 12 && Math.random() < 0.65) chosenSpells = [...basicSpells].sort(() => Math.random() - 0.5).slice(0, 2);
+      else chosenWeapon = pick(weaponTemplates);
+
+      let hasShield = (!chosenWeapon || chosenWeapon.hands === 1) && Math.random() < 0.45;
+      if (chosenWeapon && chosenWeapon.hands === 2) hasShield = false;
+
+      next.maxHP = Math.max(3, d6()) + 2;
+      next.curHP = next.maxHP;
+      next.gold = d6() + d6();
+
+      const items = [createItemInstance(armor, true)];
+      if (hasShield) items.push(createItemInstance(GAME.catalog.find(i => i.id === "shield"), true));
+      if (chosenWeapon) {
+        items.push(createItemInstance(chosenWeapon, true));
+        if (chosenWeapon.wType && chosenWeapon.wType.startsWith("ranged")) {
+          items.push(createItemInstance(GAME.catalog.find(i => i.id === "sh_arrows"), false));
+        }
+      } else {
+        chosenSpells.forEach(sp => items.push(createItemInstance(sp, false)));
+      }
+      ["sh_torches", "sh_rope", "sh_rations"].forEach(id => items.push(createItemInstance(GAME.catalog.find(i => i.id === id), false)));
+      items.push(GOLD_POUCH_TEMPLATE());
+      next.items = items;
+
+      state = next;
+      pushHistory(`🎲 Generated ${escapeHTML(state.name)} (Lvl 1, ${state.maxHP} HP, ${state.gold} gp).`);
+      renderDrawer();
+      renderSheet();
+      switchTab("gear");
+    }
+
+    function handlePortraitUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { state.portrait = e.target.result; renderSheet(); };
+      reader.readAsDataURL(file);
+    }
+
+    function updateAttr(key, val) {
+      state.attrs[key] = Math.max(1, Math.min(18, parseInt(val, 10) || 1));
+      renderSheet();
+    }
+
+    function updateMaxHP(val) {
+      state.maxHP = Math.max(1, Math.min(99, parseInt(val, 10) || 1));
+      const { bonusHP } = getEffectiveStats();
+      if (state.curHP > state.maxHP + bonusHP) state.curHP = state.maxHP + bonusHP;
+      renderSheet();
+    }
+
+    function updateXP(val) {
+      state.xp = Math.max(0, parseInt(val, 10) || 0);
+      if (state.xp < state.level * 5) state.levelUpOpen = false;
+      renderSheet();
+    }
+
+    function toggleLevelUpPanel() {
+      if (state.xp >= state.level * 5) {
+        state.levelUpOpen = !state.levelUpOpen;
+        renderSheet();
+      }
+    }
+
+    function applyLevelUp(attrKey) {
+      const req = state.level * 5;
+      if (state.xp < req || state.attrs[attrKey] >= 16) return;
+      state.xp -= req;
+      state.level += 1;
+      state.attrs[attrKey] += 1;
+      state.maxHP += 2;
+      state.curHP += 2;
+      state.levelUpOpen = false;
+      pushHistory(`⬆ Leveled up to Level ${state.level}! +1 ${attrKey}, +2 HP.`);
+      renderDrawer();
+      renderSheet();
+    }
+
+    function rollCheck(attrName) {
+      const { effAttrs, isJinxed } = getEffectiveStats();
+      const target = effAttrs[attrName];
+      const res = roll3d6Against(target, isJinxed);
+      const outcome = res.isCrit
+        ? `🌟 CRITICAL SUCCESS (Nat ${res.total})!`
+        : res.isFumble
+          ? `💥 CRITICAL FAILURE (Nat ${res.total}${isJinxed ? " Jinxed" : ""})!`
+          : res.success ? "✅ SUCCESS" : "❌ FAIL";
+      pushHistory(`🎲 ${attrName} (≤${target}): ${res.total} [${res.dice.join("+")}] → ${outcome}`);
+      renderSheet();
+    }
+
+	function rollHolyWaterAttack(idx) {
+      const item = state.items[idx];
+      if (!item || !item.isHolyWater) return;
+
+      const { effAttrs, isJinxed } = getEffectiveStats();
+      const target = effAttrs.Spirit;
+      const res = roll3d6Against(target, isJinxed);
+
+      consumeOneFromSlot(idx);
+
+      const d1 = d6(), d2 = d6();
+      const fullDmg = d1 + d2;
+      const halfDmg = Math.max(1, Math.floor(fullDmg / 2));
+
+      if (res.success) {
+        const dmg = res.isCrit ? fullDmg + d6() + d6() : fullDmg;
+        pushHistory(`💧 Holy Water (Spirit ≤${target}): Rolled ${res.total} [${res.dice.join("+")}] → ${res.isCrit ? "🌟 CRIT" : "✅ HIT"} for <strong>${dmg} dmg</strong> vs. Unholy/Undead (Half on miss: ${halfDmg}; -1 flask).`);
+      } else {
+        pushHistory(`💧 Holy Water (Spirit ≤${target}): Rolled ${res.total} [${res.dice.join("+")}] → ${res.isFumble ? "💥 FUMBLE" : "❌ MISS"} (Half splash dmg vs. Unholy/Undead: <strong>${halfDmg}</strong>; -1 flask).`);
+      }
+      renderSheet();
+    }
+	
+    function rollWeaponAttack(idx) {
+      const weapon = state.items[idx];
+      if (!weapon || weapon.cat !== "weapon") return;
+      const stats = getEffectiveStats();
+      const w = getWeaponStats(weapon, stats, isBlindedByDark());
+      const res = roll3d6Against(w.target, stats.isJinxed);
+
+      let ammoNote = "";
+      if (w.isRanged) {
+        const ammoIdx = state.items.findIndex(it => it.isAmmo);
+        if (ammoIdx >= 0) { consumeOneFromSlot(ammoIdx); ammoNote = " (-1 ammo)"; }
+        else ammoNote = " (⚠️ no ammo)";
+      }
+
+      if (!res.success) {
+        pushHistory(`⚔️ ${escapeHTML(weapon.title)} (${w.checkStat} ≤${w.target}): Rolled ${res.total} [${res.dice.join("+")}] → ${res.isFumble ? "💥 FUMBLE" : "❌ MISS"}${ammoNote}`);
+        renderSheet();
+        return;
+      }
+
+      const d1 = d6();
+      const finalDmg = res.isCrit ? Math.max(2, d1 + d6() + w.flatMod) : Math.max(1, d1 + w.flatMod);
+
+      let venomNote = "";
+      if (stats.vBonus > 0) {
+        state.venomHits -= 1;
+        venomNote = ` [🐍Venom used; ${state.venomHits} left]`;
+      }
+
+      const undeadStr = w.undeadBonus > 0 ? ` | vs. Undead: ${finalDmg + w.undeadBonus}` : "";
+      pushHistory(`⚔️ ${escapeHTML(weapon.title)} (≤${w.target}): Rolled ${res.total} ${res.isCrit ? "🌟 CRIT" : "✅ HIT"} → <strong>${finalDmg} dmg</strong>${undeadStr}${venomNote}${ammoNote}`);
+      renderSheet();
+    }
+
+    function renderSheet() {
+      autoSaveDraft();
+
+      const blindDark = isBlindedByDark();
+      document.body.classList.toggle("pitch-dark", blindDark);
+
+      const { attrs, items } = state;
+      const stats = getEffectiveStats();
+      const { effAttrs, bonusHP, bonusMV, mvMult } = stats;
+      const effMaxHP = Math.max(1, state.maxHP + bonusHP);
+      if (state.curHP > effMaxHP) state.curHP = effMaxHP;
+
+      if (!items.some(it => it.cat === "gold")) items.push(GOLD_POUCH_TEMPLATE());
+
+      const rUsed = state.shortRestsUsed || 0;
+      const carryBody = blindDark ? Math.min(18, effAttrs.Body + 3) : effAttrs.Body;
+      const maxSlots = Math.min(20, Math.floor(carryBody / 2) + 5);
+      const usedSlots = items.reduce((sum, it) => sum + it.slots, 0);
+
+      let mv = 5 + bonusMV;
+      items.forEach(it => { if (it.cat === "armor" && it.equipped && it.mvMod) mv += it.mvMod; });
+      if (state.trait1 === "Swift" || state.trait2 === "Swift") mv += 1;
+      mv = Math.max(1, mv) * mvMult;
+
+      const equippedArmors = items.filter(it => it.cat === "armor" && it.equipped);
+      const totalArmorHits = equippedArmors.reduce((sum, it) => sum + (it.hits || 0), 0);
+      const intactArmorHits = equippedArmors.reduce((sum, it) => sum + Math.max(0, (it.hits || 0) - (it.brokenHits || 0)), 0);
+
+      const equippedWeapon = items.find(it => it.cat === "weapon" && it.equipped);
+      const spellsInBag = items.filter(it => it.cat === "spell");
+      let attackSummary = formatWeaponReadout(equippedWeapon, stats, blindDark);
+      if (!equippedWeapon && spellsInBag.length > 0) {
+        attackSummary += ` • ${spellsInBag.length} Spell Scroll${spellsInBag.length > 1 ? "s" : ""} (3d6 ≤ ${effAttrs.Mind})`;
+      }
+
+      const maxTrinkets = getMaxTrinkets();
+      const eqTrinketsCount = items.filter(it => it.cat === "trinket" && it.equipped).length;
+
+      let cardsHTML = items.map((it, idx) => {
+        let cardClasses = ["item-card", "sans"];
+        if (it.slots === 2) cardClasses.push("two-slot");
+        const eff = it.effectId ? GAME.trinketEffects.find(e => e.id === it.effectId) : null;
+        const isKnownCursed = it.identified && eff && eff.cursed;
+
+        if (it.cat === "weapon" || it.cat === "armor") {
+          cardClasses.push("card-combat");
+          if (!it.equipped) cardClasses.push("unequipped");
+        } else if (it.isHeldLight) {
+          cardClasses.push("card-light");
+          if (!it.equipped) cardClasses.push("unequipped");
+        } else if (it.cat === "spell") {
+          cardClasses.push(`card-spell-${it.school}`);
+          if ((it.minLevel || 1) >= 3) cardClasses.push("master-spell");
+        } else if (it.cat === "trinket") {
+          cardClasses.push(isKnownCursed ? "card-cursed" : "card-trinket");
+          if (!it.equipped) cardClasses.push("unequipped");
+        } else if (it.cat === "gold") {
+          cardClasses.push("card-gold");
+        }
+
+        let dynamicDesc = escapeHTML(it.desc);
+        if (it.cat === "weapon") {
+          dynamicDesc = formatWeaponReadout(it, stats, blindDark);
+        } else if (it.cat === "trinket") {
+          dynamicDesc = it.identified
+            ? `<strong>${escapeHTML(eff ? eff.name : "Mundane")}:</strong> ${escapeHTML(eff ? eff.desc : it.desc)}`
+            : `<em>Unidentified Trinket (???).</em> Identify (-20gp / Detect Magic) or equip blind.`;
+        }
+
+        const displayTitle = it.stackable ? `${escapeHTML(it.title)} (${it.qty || 1}/${it.maxStack || 10})` : escapeHTML(it.title);
+        const canEquip = it.cat === "weapon" || it.cat === "armor" || it.cat === "trinket" || it.isHeldLight;
+        const equipLabel = it.isHeldLight
+          ? (it.equipped ? "🕯️Lit" : "Hold")
+          : (isKnownCursed && it.equipped ? "🔒" : it.equipped ? "Eq" : "Use");
+
+        const equipToggleHTML = canEquip
+          ? `<label class="equip-toggle" title="${it.isHeldLight ? "Hold in 1 hand for light" : "Equip item"}">
+               <input type="checkbox" ${it.equipped ? "checked" : ""} onchange="toggleEquipItem(${idx})" />
+               ${equipLabel}
+             </label>`
+          : "";
+
+        const sellPrice = getItemSellPrice(it);
+        const sellBtnHTML = it.cat !== "gold"
+          ? `<button class="sell-btn" title="Sell for ${sellPrice} gp (counts toward 300gp = 2XP)" onclick="sellItem(${idx})">+${sellPrice}g</button>`
+          : "";
+        const deleteBtnHTML = it.cat !== "gold"
+          ? `<button class="del-item-btn" title="Drop entire card" onclick="removeItem(${idx})">×</button>`
+          : "";
+
+        let trackerHTML = "";
+        if (it.stackable) {
+          let extraStackBtn = "";
+          if (it.isTorch) extraStackBtn = `<button class="action-chip" title="Consume 1 torch, free hands & light room for 12t" onclick="dropLitTorch(${idx})">🔥 Drop Lit (-1)</button>`;
+          else if (it.isRation) extraStackBtn = `<button class="action-chip" ${state.ateRationToday ? "disabled title='Already ate 1 ration today'" : ""} onclick="eatRationFromSlot(${idx})">🍖 Eat (+${state.level} HP)</button>`;
+          else if (it.isHolyWater) extraStackBtn = `<button class="roll-action-chip" title="Ranged/thrown Spirit roll vs. Unholy/Undead (2d6 dmg, half on miss)" onclick="rollHolyWaterAttack(${idx})">🎲 Throw (Spirit)</button>`;
+          trackerHTML += `
+            <div class="item-tracker-row">
+              <div class="qty-stepper">
+                <span>Qty:</span>
+                <button class="qty-btn" onclick="adjustItemQty(${idx}, -1)">-</button>
+                <span>${it.qty || 1}</span>
+                <button class="qty-btn" onclick="adjustItemQty(${idx}, 1)">+</button>
+              </div>
+              ${extraStackBtn}
+            </div>`;
+        }
+
+        if (it.cat === "weapon") {
+          const isRanged = it.wType && it.wType.startsWith("ranged");
+          trackerHTML += `
+            <div class="item-tracker-row">
+              <span>${escapeHTML(it.dmg)}</span>
+              <button class="roll-action-chip" title="Virtual 3d6 attack & damage roll" onclick="rollWeaponAttack(${idx})">🎲 Attack (${isRanged ? "Ref" : "Body"})</button>
+            </div>`;
+        } else if (it.cat === "armor" && it.hits) {
+          const intact = it.hits - (it.brokenHits || 0);
+          let pips = "";
+          for (let p = 0; p < it.hits; p++) {
+            pips += `<span class="pip" onclick="toggleItemArmorPip(${idx}, ${p})">${p < intact ? "🛡" : "💥"}</span>`;
+          }
+          const repairBtn = (it.brokenHits || 0) > 0
+            ? `<button class="action-chip" title="Blacksmith repair (5 gp per hit)" onclick="repairArmorHit(${idx})">🔨 Fix (5g)</button>`
+            : "";
+          trackerHTML += `<div class="item-tracker-row"><span>Hits: ${intact}/${it.hits} ${pips}</span>${repairBtn}</div>`;
+        } else if (it.cat === "spell") {
+          const maxCasts = getSpellMaxCasts(it);
+          const used = Math.min(maxCasts, it.usedCasts || 0);
+          let pips = "";
+          for (let p = 0; p < maxCasts; p++) {
+            const filled = p < used;
+            pips += `<span class="pip" title="${filled ? "Click to undo cast" : "Click to mark physical cast & start timer"}" onclick="handleSpellPipClick(${idx}, ${p})">${filled ? "✦" : "✧"}</span>`;
+          }
+          const rollBtn = maxCasts > 0
+            ? `<button class="roll-action-chip" ${used >= maxCasts ? "disabled" : ""} title="Virtual 3d6 Mind roll + auto-fill pip & effect" onclick="rollSpellAction(${idx})">🎲 Cast</button>`
+            : "";
+          trackerHTML += maxCasts > 0
+            ? `<div class="item-tracker-row"><span>Casts (${maxCasts - used}/${maxCasts}): ${pips}</span>${rollBtn}</div>`
+            : `<div class="item-tracker-row"><span style="color:var(--accent);">Req. Level ${it.minLevel}</span></div>`;
+        } else if (it.cat === "trinket") {
+          if (!it.identified) {
+            trackerHTML += `<div class="item-tracker-row"><span>Mystery:</span><button class="action-chip" onclick="identifyTrinket(${idx})">🔍 Identify (20g / Spell)</button></div>`;
+          } else if (eff && eff.cursed) {
+            trackerHTML += `<div class="item-tracker-row"><span style="color:#d9534f;">Cursed!</span><button class="action-chip" onclick="cleanseTrinket(${idx})">💧 Cleanse (30g / Holy)</button></div>`;
+          }
+        } else if (it.consumableType) {
+          const verb = it.consumableType === "venom" ? "🗡️ Coat Blade" : it.consumableType === "volatile" ? "💥 Throw" : "🧪 Use";
+          trackerHTML += `<div class="item-tracker-row"><span>Consumable:</span><button class="roll-action-chip" onclick="useConsumableItem(${idx})">${verb}</button></div>`;
+        } else if (it.isRawMeat) {
+          trackerHTML += `<div class="item-tracker-row"><span>Campfire:</span><button class="action-chip" onclick="cookBeastMeat(${idx})">🔥 Cook (1d3 Rations)</button></div>`;
+        } else if (it.cat === "gold") {
+          const soldProg = state.soldProgressGP || 0;
+          trackerHTML += `
+            <div class="item-tracker-row">
+              <span>Coins: <input type="text" class="gold-input" title="Type total (e.g. 50) or math (+32, -15) & press Enter" value="${state.gold}" onchange="handleGoldInput(this)" /> gp</span>
+              <span style="font-size:0.66rem; color:var(--muted);" title="Every 300gp of sold loot awards +2 XP">Sold: ${soldProg}/300g</span>
+            </div>`;
+        }
+
+        return `
+          <div class="${cardClasses.join(" ")}"
+               draggable="true"
+               ondragstart="handleCardDragStart(event, ${idx})"
+               ondragover="handleCardDragOver(event, this)"
+               ondragleave="handleCardDragLeave(this)"
+               ondrop="handleCardDrop(event, ${idx})">
+            <div>
+              <div class="item-header">
+                <div class="item-title">${displayTitle}</div>
+                <div class="item-actions">
+                  ${equipToggleHTML}
+                  ${sellBtnHTML}
+                  ${deleteBtnHTML}
+                </div>
+              </div>
+              <div class="item-desc">${dynamicDesc}</div>
+            </div>
+            ${trackerHTML}
+          </div>
+        `;
+      }).join("");
+
+      const emptyCount = Math.max(0, maxSlots - usedSlots);
+      for (let i = 0; i < emptyCount; i++) {
+        cardsHTML += `<div class="item-card empty-slot sans">Empty Slot (${usedSlots + i + 1}/${maxSlots})</div>`;
+      }
+
+      const overloadWarning = usedSlots > maxSlots
+        ? `<span style="color:#d9534f; font-weight:800;">⚠️ Overencumbered (${usedSlots}/${maxSlots})</span>`
+        : `<span>Trinkets: <strong>${eqTrinketsCount}/${maxTrinkets}</strong> • Slots: <strong>${usedSlots}/${maxSlots}</strong></span>`;
+
+      const activeList = state.activeEffects || [];
+      const effectsPillsHTML = activeList.length > 0
+        ? activeList.map(ef => {
+            const pClass = ef.isDebuff ? "debuff" : ef.grantsVision ? "vision" : "";
+            return `<span class="effect-pill ${pClass}">
+                      ${ef.grantsVision ? "💡 " : ef.isDebuff ? "☠️ " : "✨ "}${escapeHTML(ef.label)}: ${ef.turns}t
+                      <button title="Remove / end effect" onclick="removeActiveEffect('${ef.uid}')">×</button>
+                    </span>`;
+          }).join("")
+        : `<span style="font-size:0.73rem; color:var(--muted); font-style:italic;">No active turn timers. Tap an empty spell pip (✧) or add an Ally Buff / Condition:</span>`;
+
+      const blessPreview = Math.min(6, 2 + state.level);
+      const effectsBarHTML = `
+        <div class="effects-bar sans">
+          <div class="effects-top-row">
+            <div class="effect-pills">${effectsPillsHTML}</div>
+            ${activeList.length > 0 ? `<button class="turn-advance-btn" onclick="advanceEffectTurns()">⏭ End Turn (-1t)</button>` : ""}
+          </div>
+          <div class="effect-controls">
+            <span class="group-label">Ally Buffs:</span>
+            <button class="buff-mini-btn" onclick="applyAllyBuff('bless')">+Bless (+${blessPreview})</button>
+            <button class="buff-mini-btn" onclick="applyAllyBuff('haste')">+Haste (3×MV)</button>
+            <button class="buff-mini-btn" onclick="applyAllyBuff('darksight')">+Darksight</button>
+            <span class="group-label" style="margin-left:6px;">Debuffs:</span>
+            <button class="cond-mini-btn" onclick="addQuickCondition('poison')">+Poison</button>
+            <button class="cond-mini-btn" onclick="addQuickCondition('braineater')">+Brain Eat</button>
+            <button class="cond-mini-btn" onclick="addQuickCondition('burn')">+Burn</button>
+          </div>
+        </div>
+      `;
+
+      const bagIngredients = items.map((it, idx) => ({ it, idx })).filter(entry => entry.it.isIngredient);
+      const discovered = state.discoveredRecipes || [];
+      const recipeNotes = (GAME.alchemyRecipes || []).map(rec => {
+        const isKnown = rec.isStarter || discovered.includes(rec.id);
+        if (!isKnown) return `<div>• <em>??? + ??? → Undiscovered Formula</em></div>`;
+        const i1 = GAME.catalog.find(c => c.id === rec.ingredients[0]);
+        const i2 = GAME.catalog.find(c => c.id === rec.ingredients[1]);
+        return `<div>• <strong>${escapeHTML(i1 ? i1.title : rec.ingredients[0])}</strong> + <strong>${escapeHTML(i2 ? i2.title : rec.ingredients[1])}</strong> → ${escapeHTML(rec.name)}</div>`;
+      }).join("");
+
+      const alchemyPanelHTML = state.alchemyOpen ? `
+        <div class="alch-panel sans">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>⚗️ Field Alchemy (Combine 2 Ingredients • Mind ≤ ${effAttrs.Mind})</strong>
+            <button class="del-item-btn" onclick="toggleAlchemyPanel()">×</button>
+          </div>
+          ${bagIngredients.length < 2
+            ? `<div style="margin-top:6px; color:#5c564e;">Need at least <strong>2 separate ingredient cards</strong> in your bag to experiment.</div>`
+            : `<div class="alch-row">
+                <div>
+                  <label>Ingredient 1</label>
+                  <select id="alchIng1">
+                    ${bagIngredients.map((b, i) => `<option value="${b.idx}" ${i === 0 ? "selected" : ""}>${escapeHTML(b.it.title)}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label>Ingredient 2</label>
+                  <select id="alchIng2">
+                    ${bagIngredients.map((b, i) => `<option value="${b.idx}" ${i === 1 ? "selected" : ""}>${escapeHTML(b.it.title)}</option>`).join("")}
+                  </select>
+                </div>
+                <button class="alch-brew-btn" onclick="brewSelectedIngredients()">Mix & Roll Mind</button>
+              </div>`
+          }
+          <div class="recipe-list">
+            ${recipeNotes}
+            <div>• <strong>Unlisted Mix</strong> → Volatile Flask (1d6+1) on pass; explodes on bad fail!</div>
+          </div>
+        </div>
+      ` : "";
+
+      let hpPipsHTML = "";
+      for (let i = 0; i < effMaxHP; i++) {
+        hpPipsHTML += `<span class="pip" onclick="toggleHPPip(${i})">${i < state.curHP ? "■" : "□"}</span>`;
+      }
+
+      const armorSummaryHTML = totalArmorHits > 0
+        ? `<div class="pip-row">${"🛡".repeat(intactArmorHits)}${"💥".repeat(totalArmorHits - intactArmorHits)}</div>`
+        : `<span class="attr-hint">None equipped</span>`;
+
+      const nextLevelXP = state.level * 5;
+      const canLevelUp = state.xp >= nextLevelXP;
+      const t1Obj = GAME.traits.find(t => t.id === state.trait1) || GAME.traits[0];
+      const t2Obj = GAME.traits.find(t => t.id === state.trait2) || GAME.traits[1];
+      const hasTrait = id => state.trait1 === id || state.trait2 === id;
+
+      const levelUpBannerHTML = (canLevelUp && state.levelUpOpen) ? `
+        <div class="lvl-up-banner sans">
+          <div style="font-size:0.84rem;">
+            <strong>Level Up to Level ${state.level + 1}!</strong> Spend <strong>${nextLevelXP} XP</strong> for <strong>+2 HP</strong> and <strong>+1</strong> to a Base Attribute (max 16):
+          </div>
+          <div class="lvl-up-choices">
+            ${["Mind", "Body", "Reflexes", "Spirit"].map(k => `
+              <button class="lvl-choice-btn" ${attrs[k] >= 16 ? "disabled" : ""} onclick="applyLevelUp('${k}')">
+                +1 ${k} (${attrs[k]} → ${Math.min(16, attrs[k] + 1)})
+              </button>
+            `).join("")}
+            <button class="lvl-choice-btn" style="border-color:#5c564e; color:#5c564e;" onclick="toggleLevelUpPanel()">Cancel</button>
+          </div>
+        </div>
+      ` : "";
+
+      const portraitContent = state.portrait
+        ? `<img src="${state.portrait}" alt="Portrait" />`
+        : `<div class="portrait-placeholder sans">🖼️<br/>Portrait<br/><span style="font-weight:400;">(Click)</span></div>`;
+
+      const renderAttrBox = (key, hint) => {
+        const diff = effAttrs[key] - attrs[key];
+        const modHTML = diff !== 0 ? `<span class="mod-badge ${diff < 0 ? "neg" : ""}">(${diff > 0 ? "+" : ""}${diff})</span>` : "";
+
+        let traitReminder = "";
+        if (key === "Mind" && hasTrait("Alert")) traitReminder = `<div class="trait-bonus-line">Search: ≤ ${effAttrs.Mind + 1} (Alert)</div>`;
+        else if (key === "Reflexes") {
+          const notes = [];
+          if (hasTrait("Sneaky")) notes.push(`Sneak ≤ ${effAttrs.Reflexes + 1}`);
+          if (hasTrait("Without Honor")) notes.push(`Flee/Lie ≤ ${effAttrs.Reflexes + 1}`);
+          if (notes.length) traitReminder = `<div class="trait-bonus-line">${notes.join(" • ")}</div>`;
+        } else if (key === "Spirit" && hasTrait("Silver Tongue")) {
+          traitReminder = `<div class="trait-bonus-line">Bargain/Persuade: ≤ ${effAttrs.Spirit + 1}</div>`;
+        }
+
+        return `
+          <div class="attr-card">
+            <div class="attr-top">
+              <span class="attr-name">${key} ${modHTML}</span>
+              <button class="attr-dice-btn" title="Virtual 3d6 ${key} check" onclick="rollCheck('${key}')">🎲</button>
+            </div>
+            <div class="attr-target-line">
+              <span class="attr-eff-big" title="Physical 3d6 roll-under target">≤${effAttrs[key]}</span>
+              <input type="number" class="attr-input" title="Base ${key} attribute" min="1" max="18" value="${attrs[key]}" onchange="updateAttr('${key}', this.value)" />
+            </div>
+            <div class="attr-hint">${hint}</div>
+            ${traitReminder}
+          </div>`;
+      };
+
+      document.getElementById("sheetOutput").innerHTML = `
+        <div class="sheet-title-bar">
+          <div>
+            <div class="game-logo">D6 Dungeons <span style="font-size:0.75rem; font-weight:600;">v${escapeHTML(GAME.version)}</span></div>
+            <div class="sheet-sub">Physical 3d6 Roll-Under Dashboard (Nat 3–4 Crit | Nat 17–18 Fumble)</div>
+          </div>
+          <div class="lvl-xp-bar sans">
+            <button class="dark-btn ${state.inDarkness ? "is-dark" : ""}" onclick="toggleDarkness()">
+              ${state.inDarkness ? (blindDark ? "🌑 Pitch Dark (-3)" : "🕯️ Dark (Lit!)") : "☀️ Lit Room"}
+            </button>
+            ${(state.inDarkness || state.allyLight) ? `
+              <label class="ally-light-lbl ${state.allyLight ? "lit-floor" : ""}">
+                <input type="checkbox" ${state.allyLight ? "checked" : ""} onchange="state.allyLight=this.checked; renderSheet();" />
+                🔥 Floor / Ally Light
+              </label>` : ""}
+            <button class="rest-btn" onclick="newDayReset()">🌅 New Day</button>
+            <button class="rest-btn" ${rUsed >= 4 ? "disabled" : ""}
+                    title="Claim +1 HP from a DM-cleared 1h short rest (up to 4/day; resets on New Day)"
+                    onclick="claimShortRestHP()">
+              😴 +1 HP (${rUsed}/4)
+            </button>
+            <span><strong>Lvl:</strong> <input type="number" class="inline-num" min="1" max="20" value="${state.level}" onchange="state.level=Math.max(1, parseInt(this.value)||1); renderDrawer(); renderSheet();"></span>
+            <span><strong>XP:</strong> <input type="number" class="inline-num" min="0" value="${state.xp}" oninput="updateXP(this.value)"> / ${nextLevelXP}</span>
+            <button class="lvl-up-btn ${canLevelUp ? "ready" : ""}" ${canLevelUp ? "" : "disabled"} onclick="toggleLevelUpPanel()">⬆ Level Up</button>
+          </div>
+        </div>
+
+        ${levelUpBannerHTML}
+
+        <div class="identity-row">
+          <div class="portrait-box" onclick="document.getElementById('portraitFileInput').click()">${portraitContent}</div>
+          <div class="id-box">
+            <div class="lbl sans">Character Name</div>
+            <input type="text" class="name-edit" value="${escapeHTML(state.name)}" oninput="state.name=this.value; autoSaveDraft();" />
+            <textarea class="notes-area sans" placeholder="Notes:" oninput="state.notes=this.value; autoSaveDraft();">${escapeHTML(state.notes)}</textarea>
+          </div>
+          <div class="id-box">
+            <div class="lbl sans">Live Attack & Damage Readout</div>
+            <div class="atk-summary-box">${attackSummary}</div>
+          </div>
+        </div>
+
+        <div class="top-grid">
+          <div class="attr-grid sans">
+            ${renderAttrBox("Mind", "Spells / Search")}
+            ${renderAttrBox("Body", "Melee / Slots")}
+            ${renderAttrBox("Reflexes", "Ranged / Dodge")}
+            ${renderAttrBox("Spirit", "Death / Social")}
+          </div>
+
+          <div class="vitals-grid sans">
+            <div class="vital-card">
+              <div class="vital-lbl">HP ${bonusHP ? `(+${bonusHP})` : ""}</div>
+              <div class="vital-val">${state.curHP} / <input type="number" class="hp-max-input" min="1" max="99" value="${state.maxHP}" onchange="updateMaxHP(this.value)" /></div>
+              <div class="pip-row">${hpPipsHTML}</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-lbl">Equipped Armor</div>
+              <div class="vital-val">${intactArmorHits} / ${totalArmorHits} Hits</div>
+              ${armorSummaryHTML}
+            </div>
+            <div class="vital-card">
+              <div class="vital-lbl">Move (MV) ${mvMult > 1 ? "⚡" : ""}</div>
+              <div class="vital-val">${mv} sq</div>
+              <div class="attr-hint">${mv * 5} ft / turn</div>
+            </div>
+          </div>
+        </div>
+
+        ${effectsBarHTML}
+
+        <div class="section-head sans">
+          <span>Traits (Max 2 — Click to Swap)</span>
+          <span>Max Equipped Trinkets: ⌈Lvl/2⌉ = ${maxTrinkets}</span>
+        </div>
+        <div class="traits-list sans">
+          <div class="trait-pill">
+            <select class="trait-select-inline" onchange="state.trait1=this.value; renderSheet();">
+              ${GAME.traits.map(t => `<option value="${escapeHTML(t.id)}" ${t.id === state.trait1 ? "selected" : ""}>${escapeHTML(t.id)}</option>`).join("")}
+            </select>
+            <div>${escapeHTML(t1Obj.text)}</div>
+          </div>
+          <div class="trait-pill">
+            <select class="trait-select-inline" onchange="state.trait2=this.value; renderSheet();">
+              ${GAME.traits.map(t => `<option value="${escapeHTML(t.id)}" ${t.id === state.trait2 ? "selected" : ""}>${escapeHTML(t.id)}</option>`).join("")}
+            </select>
+            <div>${escapeHTML(t2Obj.text)}</div>
+          </div>
+        </div>
+
+        <div class="section-head sans">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>Inventory Cards (Drag to Reorder • Click +Xg to Sell)</span>
+            <button class="alch-toggle-btn" onclick="toggleAlchemyPanel()">⚗️ Brew Potion (${bagIngredients.length} ing.)</button>
+          </div>
+          ${overloadWarning}
+        </div>
+        ${alchemyPanelHTML}
+        <div class="inv-grid" id="invDropZone"
+             ondragover="handleZoneDragOver(event)"
+             ondragleave="handleZoneDragLeave()"
+             ondrop="handleZoneDrop(event)">
+          ${cardsHTML}
+        </div>
+
+        <div class="rules-footer sans">
+          <span><strong>Torches:</strong> 4 sq (20 ft) radius for 12 turns (Hold in 1 hand or Drop Lit). <strong>Darkness:</strong> -3 Body/Reflexes, max 2 sq (10 ft) range.</span>
+          <span><strong>Initiative:</strong> 1d6/player vs GM Nd6 (lower wins) • <strong>0 HP:</strong> Spirit check or die.</span>
+        </div>
+      `;
+
+      renderHistory();
+    }
+
+    function normalizeLoadedState(loaded) {
+      const merged = { ...createBlankState(), ...loaded, levelUpOpen: false, alchemyOpen: false };
+      (merged.items || []).forEach(it => {
+        const catMatch = GAME.catalog.find(c => c.id === it.id);
+        if (catMatch && catMatch.stackable && it.qty === undefined) {
+          it.stackable = true;
+          it.qty = catMatch.defaultQty || 1;
+          it.maxStack = catMatch.maxStack || 10;
+          it.isTorch = !!catMatch.isTorch;
+          it.isRation = !!catMatch.isRation;
+          it.isAmmo = !!catMatch.isAmmo;
+        }
+      });
+      return merged;
+    }
+
+    function applyLoadedState(rawObj, historyMsg) {
+      state = normalizeLoadedState(JSON.parse(JSON.stringify(rawObj)));
+      document.getElementById("martialHouseRule").checked = !!state.martialScaling;
+      if (historyMsg) pushHistory(historyMsg);
+      renderDrawer();
+      renderSheet();
+    }
+
+    function getSavedRoster() {
+      try { return JSON.parse(localStorage.getItem("d6d_v15_roster") || "[]"); }
+      catch { return []; }
+    }
+
+    function saveCurrentCharacter() {
+      const roster = getSavedRoster();
+      const idx = roster.findIndex(c => (c.name || "").trim().toLowerCase() === state.name.trim().toLowerCase());
+      const copy = { ...JSON.parse(JSON.stringify(state)), levelUpOpen: false, alchemyOpen: false };
+      if (idx >= 0) roster[idx] = copy;
+      else roster.push(copy);
+      try {
+        localStorage.setItem("d6d_v15_roster", JSON.stringify(roster));
+        renderSavedRoster();
+      } catch (e) {
+        alert("Browser storage is full (often from a large portrait image). Remove a saved character or export a .json backup instead.");
+      }
+    }
+
+    function loadSavedCharacter(idx) {
+      const roster = getSavedRoster();
+      if (!roster[idx]) return;
+      applyLoadedState(roster[idx], `📂 Loaded ${escapeHTML(roster[idx].name || "Hero")} (Lvl ${roster[idx].level}) from roster.`);
+      switchTab("gear");
+    }
+
+    function deleteSavedCharacter(idx) {
+      const roster = getSavedRoster();
+      roster.splice(idx, 1);
+      try { localStorage.setItem("d6d_v15_roster", JSON.stringify(roster)); } catch (e) {}
+      renderSavedRoster();
+    }
+
+    function renderSavedRoster() {
+      const container = document.getElementById("savedRosterList");
+      const roster = getSavedRoster();
+      if (roster.length === 0) {
+        container.innerHTML = `<div style="font-size:0.75rem; color:#5c564e; font-style:italic;">No saved characters yet.</div>`;
+        return;
+      }
+      container.innerHTML = roster.map((c, idx) => `
+        <div class="saved-item">
+          <span style="cursor:pointer; font-weight:700;" onclick="loadSavedCharacter(${idx})">
+            ${escapeHTML(c.name || "Unnamed")} <span style="font-weight:400; color:#5c564e;">(Lvl ${c.level})</span>
+          </span>
+          <div>
+            <button style="color:#2e5a44;" onclick="loadSavedCharacter(${idx})">Load</button>
+            <button style="color:#7a2323;" onclick="deleteSavedCharacter(${idx})">×</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function exportCharacterJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(state.name || "d6_hero").toLowerCase().replace(/[^a-z0-9]+/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importCharacterJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.attrs && Array.isArray(imported.items)) {
+            applyLoadedState(imported, `⬆ Imported ${escapeHTML(imported.name || "Hero")} from JSON.`);
+            switchTab("gear");
+          }
+        } catch { alert("Invalid character JSON file."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function importDataPack(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.catalog && parsed.traits) {
+            GAME = parsed;
+            try { localStorage.setItem("d6d_custom_data_pack", JSON.stringify(parsed)); } catch (err) {}
+            initDropdowns();
+            renderSheet();
+            alert("Custom Data Pack loaded!");
+          }
+        } catch { alert("Could not parse JSON data pack."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDataPack() {
+      try { localStorage.removeItem("d6d_custom_data_pack"); } catch (e) {}
+      GAME = window.D6_GAME_DATA;
+      initDropdowns();
+      renderSheet();
+      alert("Reverted to default d6_data.js.");
+    }
+
+    if (GAME) {
+      initDropdowns();
+      try {
+        const savedDraft = localStorage.getItem("d6d_v23_autosave") || localStorage.getItem("d6d_v22_autosave");
+        const parsedDraft = savedDraft ? JSON.parse(savedDraft) : null;
+        const roster = getSavedRoster();
+        if (parsedDraft && parsedDraft.attrs && Array.isArray(parsedDraft.items)) {
+          applyLoadedState(parsedDraft, null);
+          switchTab("gear");
+        } else if (Array.isArray(roster) && roster.length > 0 && roster[0].attrs && Array.isArray(roster[0].items)) {
+          applyLoadedState(roster[0], null);
+          switchTab("gear");
+        } else {
+          state = createBlankState();
+          renderSheet();
+          switchTab("gen");
+        }
+      } catch {
+        state = createBlankState();
+        renderSheet();
+        switchTab("gen");
+      }
+    }
+  </script>
+</body>
 </html>

@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D6 Dungeons — DM Dungeon, Trap & One-Page Map Runner</title>
+  <script src="d6_data.js"></script>
+  <style>
+    :root {
+      --bg: #ece7dc;
+      --card: #fdfbf7;
+      --ink: #1e1c1a;
+      --muted: #5c564e;
+      --accent: #7a2323;
+      --border: #bfb6a4;
+      --gold: #c28b19;
+      --dead-bg: #e7e2d8;
+      --visible-bg: #eef6f0;
+      --visible-border: #2e6f40;
+      --trap-bg: #f9eef0;
+      --trap-border: #8b2635;
+      --terrain-bg: #e8f1f8;
+      --terrain-border: #2b6cb0;
+    }
+    * { box-sizing: border-box; font-family: "Georgia", "Times New Roman", serif; }
+    .sans { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; padding: 18px; background: var(--bg); color: var(--ink); }
+
+    .layout {
+      max-width: 1260px; margin: 0 auto;
+      display: grid; grid-template-columns: 345px 1fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    h1 { font-size: 1.15rem; margin: 0 0 4px; color: var(--accent); }
+    h2 { font-size: 0.92rem; margin: 13px 0 6px; color: var(--ink); border-top: 1px dashed var(--border); padding-top: 11px; }
+    p.sub { font-size: 0.77rem; color: var(--muted); margin: 0 0 10px; line-height: 1.3; }
+    .ctrl-group { margin-bottom: 9px; }
+    label {
+      display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 3px;
+    }
+    select, input[type="number"], input[type="text"] {
+      width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px;
+      font-size: 0.85rem; background: #faf8f5;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      width: 100%; padding: 9px 12px; border: none; border-radius: 5px; font-weight: 800;
+      cursor: pointer; font-size: 0.84rem; margin-top: 6px;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-gold { background: var(--gold); color: #fff; }
+
+    .merchant-out {
+      margin-top: 8px; padding: 8px; background: #fdf6e2; border: 1px solid var(--gold);
+      border-radius: 5px; font-size: 0.75rem; line-height: 1.35;
+    }
+    .code-tag {
+      display: inline-block; font-family: monospace; font-size: 0.71rem; font-weight: 700;
+      background: #e9e2d3; padding: 1px 5px; border-radius: 3px; cursor: pointer; user-select: all;
+    }
+
+    .log-box {
+      margin-top: 12px; padding: 10px; background: #f6f3ec; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.76rem; max-height: 240px; overflow-y: auto;
+    }
+    .log-entry { padding: 4px 0; border-bottom: 1px dashed #d6cfc2; line-height: 1.3; }
+    .log-entry:last-child { border-bottom: none; }
+
+    .top-bar {
+      background: var(--card); border: 2px solid var(--ink); border-radius: 6px;
+      padding: 11px 16px; margin-bottom: 14px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .init-result { font-size: 0.86rem; font-weight: 800; color: var(--accent); }
+    .turn-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 800;
+      background: #f4efe6; border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px;
+    }
+    .dungeon-banner {
+      background: #faf6ee; border: 1.5px solid var(--border); border-radius: 6px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 0.82rem; line-height: 1.35;
+    }
+
+    .room-card {
+      background: var(--card); border: 2px solid var(--ink); border-radius: 6px;
+      padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+      transition: outline 0.2s, box-shadow 0.2s;
+    }
+    .room-card.jump-highlight {
+      outline: 3px solid var(--gold);
+      box-shadow: 0 0 0 4px rgba(194, 139, 25, 0.25);
+    }
+    .room-card.is-collapsed { padding: 10px 16px; margin-bottom: 10px; }
+    .room-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      border-bottom: 1.5px solid var(--ink); padding-bottom: 6px; margin-bottom: 8px;
+    }
+    .room-card.is-collapsed .room-header { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .room-body { display: block; }
+    .room-card.is-collapsed .room-body { display: none; }
+
+    .room-title { font-size: 1.04rem; font-weight: 900; }
+    .xp-pill {
+      display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 1px 6px;
+      border-radius: 10px; background: #e9e2d3; color: var(--ink); border: 1px solid var(--border);
+    }
+    .room-prompt { font-size: 0.82rem; color: var(--muted); font-style: italic; margin-bottom: 6px; line-height: 1.3; }
+    .room-note-badge {
+      background: #f3eee3; border: 1px solid var(--border); border-radius: 4px;
+      padding: 5px 8px; font-size: 0.78rem; margin-bottom: 8px;
+    }
+    .terrain-banner {
+      background: var(--terrain-bg); border: 1.5px solid var(--terrain-border); color: #1a365d;
+      border-radius: 5px; padding: 6px 10px; font-size: 0.77rem; margin-bottom: 10px; line-height: 1.3;
+    }
+    .empty-room-hint {
+      border: 1.5px dashed var(--border); border-radius: 6px; padding: 12px;
+      font-size: 0.78rem; color: var(--muted); font-style: italic; background: #faf7f1;
+    }
+
+    .traps-wrap { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+    .trap-card {
+      background: var(--trap-bg); border: 1.5px solid var(--trap-border); border-radius: 5px;
+      padding: 7px 10px; font-size: 0.78rem; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .trap-card.resolved { background: #efede8; border-color: #9e9585; opacity: 0.68; }
+    .trap-card.armed-countdown { background: #fff0e5; border: 2px solid #c05621; }
+    .trap-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .trap-xp-sel { width: auto !important; padding: 2px 5px !important; font-size: 0.71rem !important; font-weight: 800; }
+
+    .monster-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 10px;
+      min-height: 54px; padding: 3px; border-radius: 6px; transition: background 0.15s, outline 0.15s;
+    }
+    .monster-grid.drag-over { background: rgba(122, 35, 35, 0.08); outline: 2px dashed var(--accent); }
+    .mon-card {
+      border: 1.5px solid var(--ink); border-left: 5px solid var(--accent);
+      border-radius: 6px; background: #fff; padding: 9px 11px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px; cursor: grab;
+    }
+    .mon-card.is-elite { border-left: 7px double var(--gold); background: #fffdf6; }
+    .mon-card:active { cursor: grabbing; }
+    .mon-card.is-dead {
+      background: var(--dead-bg); border-color: #9e9585; border-left-color: #7d7567; opacity: 0.72;
+    }
+    .mon-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .mon-name { font-weight: 800; font-size: 0.89rem; }
+    .mon-stats {
+      display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.72rem;
+      background: #f4efe6; padding: 4px 6px; border-radius: 4px; font-weight: 700;
+    }
+    .mon-trait { font-size: 0.73rem; color: var(--accent); font-weight: 700; line-height: 1.25; }
+    .hp-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; }
+    .hp-btns { display: flex; gap: 3px; }
+    .mini-btn {
+      padding: 3px 7px; font-size: 0.72rem; font-weight: 800; border-radius: 4px;
+      border: 1px solid var(--ink); background: #faf8f5; cursor: pointer;
+    }
+    .mini-btn:hover:not(:disabled) { background: var(--ink); color: #fff; }
+    .mini-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mini-btn.active-flag { background: var(--terrain-border); color: #fff; border-color: var(--terrain-border); }
+    .atk-btn {
+      padding: 5px 8px; font-size: 0.75rem; font-weight: 800; border-radius: 4px;
+      border: none; background: var(--accent); color: #fff; cursor: pointer; width: 100%;
+    }
+    .atk-btn:disabled { background: #8c8374; cursor: not-allowed; }
+
+    .loot-split-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 680px) { .loot-split-grid { grid-template-columns: 1fr; } }
+    .loot-box { padding: 8px 10px; border-radius: 5px; font-size: 0.78rem; }
+    .loot-visible { background: var(--visible-bg); border: 1.5px solid var(--visible-border); }
+    .loot-hidden { background: #fdf6e2; border: 1.5px solid var(--gold); }
+    .loot-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+    .loot-item-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 2px 0; border-bottom: 1px dotted rgba(0,0,0,0.1); }
+    .loot-item-row:last-child { border-bottom: none; }
+    .loot-item-row.claimed span.lbl-txt { text-decoration: line-through; opacity: 0.55; }
+
+    /* Bottom Room Connections / Exits Bar */
+    .exits-bar {
+      margin-top: 12px; padding-top: 9px; border-top: 1px dashed var(--border);
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.76rem;
+    }
+    .exit-jump-btn {
+      padding: 4px 9px; font-size: 0.73rem; font-weight: 800; border-radius: 5px;
+      border: 1px solid var(--ink); background: #f3eee3; color: var(--ink); cursor: pointer;
+    }
+    .exit-jump-btn:hover { background: var(--ink); color: #fff; }
+    .exit-jump-btn.locked-exit { border-color: var(--accent); background: #faeef0; color: var(--accent); }
+    .exit-jump-btn.locked-exit:hover { background: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- LEFT DM CONTROLS -->
+    <div class="panel sans">
+      <h1>D6 DM Dungeon Runner</h1>
+      <p class="sub">Progressive room scaling, 1/4-space monster cap, room links, XP labels, collapsible rooms &amp; save/resume[cite: 3].</p>
+
+      <div class="two-col">
+        <div class="ctrl-group">
+          <label for="numPlayers">Players</label>
+          <input type="number" id="numPlayers" min="1" max="10" value="4" onchange="renderDungeon()" />
+        </div>
+        <div class="ctrl-group">
+          <label for="partyLevel">Avg Party Level</label>
+          <input type="number" id="partyLevel" min="1" max="10" value="1" />
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="ctrl-group">
+          <label for="numRooms">Dungeon Rooms</label>
+          <input type="number" id="numRooms" min="1" max="10" value="3" />
+        </div>
+        <div class="ctrl-group">
+          <label for="bossMode">Final Room Boss</label>
+          <select id="bossMode">
+            <option value="scaled">Auto (Boss if Lvl 2+)</option>
+            <option value="yes">Force Boss Finale</option>
+            <option value="no">Standard Encounters</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="trapDensity">Random Trap/Lock Chance</label>
+        <select id="trapDensity">
+          <option value="0.25">Low (~25%)</option>
+          <option value="0.5" selected>Standard (~50%)</option>
+          <option value="0.85">High (~85%)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" onclick="buildDungeon()">🏰 Generate Random Dungeon</button>
+      <button class="btn btn-gold" onclick="revealAllHiddenLoot()">🔓 Reveal All Hidden Loot</button>
+
+      <!-- SAVE & RESUME DUNGEON -->
+      <h2>💾 Save &amp; Resume Dungeon</h2>
+      <p class="sub" style="margin-bottom:6px;">Auto-saves on every change. Save named snapshots to resume in a later session[cite: 3].</p>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <input type="text" id="dungeonSaveNameInput" placeholder="Dungeon name (optional)" />
+        <button class="mini-btn" style="background:#2e5a44; color:#fff; border-color:#2e5a44; white-space:nowrap;" onclick="saveCurrentDungeon()">+ Save</button>
+      </div>
+      <div class="log-box" id="savedDungeonList" style="max-height:110px; margin-top:0;"></div>
+      <div class="two-col" style="margin-top:6px;">
+        <button class="mini-btn" style="padding:6px;" onclick="exportDungeonJSON()">⬇ Save (.json)</button>
+        <button class="mini-btn" style="padding:6px;" onclick="document.getElementById('dungeonJsonInput').click()">⬆ Load (.json)</button>
+        <input type="file" id="dungeonJsonInput" accept=".json" style="display:none;" onchange="importDungeonJSON(event)" />
+      </div>
+
+      <!-- ONE PAGE DUNGEON JSON IMPORTER -->
+      <h2>🗺️ One-Page Dungeon JSON</h2>
+      <p class="sub" style="margin-bottom:6px;">Imports layout, doors &amp; notes with empty rooms so you can add or regen each room independently[cite: 1, 3].</p>
+      <div class="two-col">
+        <button class="btn-mini" style="padding:7px;" onclick="document.getElementById('onePageFileInput').click()">⬆ Import .json</button>
+        <button class="btn-mini" style="padding:7px;" onclick="loadSampleViperKnight()">Sample: Viper Knight</button>
+        <input type="file" id="onePageFileInput" accept=".json" style="display:none;" onchange="handleOnePageImport(event)" />
+      </div>
+
+      <!-- MERCHANT GENERATOR -->
+      <h2>🛒 Traveling Trader / Store Stock</h2>
+      <div class="two-col">
+        <select id="merchantTier">
+          <option value="peddler">Roadside Cart (4 items)</option>
+          <option value="town" selected>Town Outfitter (6 items)</option>
+          <option value="arcane">Arcane Envoy (7 items)</option>
+        </select>
+        <button class="mini-btn" style="background:var(--ink); color:#fff;" onclick="generateMerchant()">Roll Stock</button>
+      </div>
+      <div id="merchantOutput"></div>
+
+      <div class="log-box" id="combatLog">
+        <div class="log-entry"><strong>DM Log:</strong> Ready for combat, traps, and treasure[cite: 3].</div>
+      </div>
+    </div>
+
+    <!-- RIGHT DUNGEON WORKSPACE -->
+    <div>
+      <div class="top-bar sans">
+        <div>
+          <div style="font-weight:900; font-size:0.98rem;">Encounter, Trap &amp; Initiative Tracker</div>
+          <div style="font-size:0.74rem; color:var(--muted);">
+            <strong>Darkness:</strong> -3 Body/Reflexes, max 2 sq (10 ft) range • <strong>Initiative:</strong> 1d6/player vs Room Nd6 (lower wins)[cite: 3]
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+          <span class="init-result" id="initResult">Initiative: Roll per room</span>
+          <button class="mini-btn" onclick="toggleAllRoomsCollapse()">▾/▸ Toggle Rooms</button>
+          <button class="mini-btn" onclick="rollMorale()">🏳️ 2d6 Morale</button>
+          <button class="mini-btn" id="shortRestRollBtn" onclick="rollPartyShortRest()">😴 1h Rest (&lt;6)</button>
+          <span class="turn-pill">
+            <span>Turn: <strong id="delveTurnVal">1</strong></span>
+            <button class="mini-btn" onclick="stepDelveTurn(1)">+1</button>
+            <button class="mini-btn" onclick="stepDelveTurn(0)">Reset</button>
+          </span>
+        </div>
+      </div>
+
+      <div id="dungeonStoryBox" class="dungeon-banner" style="display:none;"></div>
+      <div id="roomsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_VIPER_KNIGHT = {
+      version: "1.2.7",
+      title: "Forgotten Sanctum of the Viper Knight",
+      story: "The sanctum of the Viper Knight is situated deep in the dense jungle, away from busy roads. Lately a fearsome hydra has made its home here. It is said that untold treasures of ancient books are stored here.",
+      rects: [
+        { x: -2, y: 1, w: 5, h: 3 },
+        { x: -7, y: -1, w: 4, h: 5 },
+        { x: 4, y: -1, w: 4, h: 5 },
+        { x: -5, y: 5, w: 3, h: 6 },
+        { x: -5, y: -8, w: 3, h: 6 },
+        { x: -6, y: 12, w: 5, h: 6, ending: true },
+        { x: -6, y: -15, w: 5, h: 6 },
+        { x: 0, y: 0, w: 1, h: 1 },
+        { x: -3, y: 1, w: 1, h: 1 },
+        { x: 3, y: 1, w: 1, h: 1 },
+        { x: -4, y: 4, w: 1, h: 1 },
+        { x: -4, y: -2, w: 1, h: 1 },
+        { x: -4, y: 11, w: 1, h: 1 },
+        { x: -4, y: -9, w: 1, h: 1 }
+      ],
+      doors: [
+        { x: 0, y: 0, dir: { x: 0, y: 1 }, type: 3 },
+        { x: -3, y: 1, dir: { x: -1, y: 0 }, type: 1 },
+        { x: 3, y: 1, dir: { x: 1, y: 0 }, type: 6 },
+        { x: -4, y: 4, dir: { x: 0, y: 1 }, type: 2 },
+        { x: -4, y: -2, dir: { x: 0, y: -1 }, type: 2 },
+        { x: -4, y: 11, dir: { x: 0, y: 1 }, type: 5 },
+        { x: -4, y: -9, dir: { x: 0, y: -1 }, type: 1 }
+      ],
+      notes: [
+        { text: "An old friend, sleeping on the ground.", ref: "1", pos: { x: 6, y: 1.5 } },
+        { text: "A lavishly decorated stone gate to the south.", ref: "2", pos: { x: -3.5, y: 8 } },
+        { text: "A frozen body of a bandit, a scarf and an ornate rapier close to it.", ref: "3", pos: { x: -3.5, y: -5 } },
+        { text: "Some gold in a battered chest.", ref: "4", pos: { x: -3.5, y: -12 } }
+      ],
+      columns: [
+        { x: -1, y: 2 }, { x: 2, y: 2 }, { x: -1, y: 3 }, { x: 2, y: 3 }
+      ],
+      water: []
+    };
+
+    const FALLBACK_TRAPS = [
+      { kind: "normal_chest", title: "📦 Normal Chest", checkAttr: null, dmgExpr: null, bonusGP: 15, xp: 0, desc: "Untrapped chest. Adds ~15 gp bonus stash to Hidden Loot when opened." },
+      { kind: "locked_chest", title: "🔐 Locked Chest", checkAttr: "Mind / Body", dmgExpr: null, bonusGP: 30, xp: 0, desc: "Sturdy lock guarding ~30 gp bonus stash. Mind check to pick or Body check to force." },
+      { kind: "locked_door", title: "🚪 Locked Door", checkAttr: "Mind / Body", dmgExpr: null, bonusGP: 0, xp: 0, desc: "Heavy locked door/gate. Unlock with Mind check (or key) or force open with Body check." },
+      { kind: "symbol_door", title: "🔒 Symbol Lock Door", checkAttr: "Mind", dmgExpr: null, bonusGP: 0, xp: 1, desc: "Sealed by glyph runes. Pass Mind check to press matching symbol (fail: lock jams or shock)." },
+      { kind: "pitfall", title: "🕳️ Pitfall Trap", checkAttr: "Body", dmgExpr: "1d6", bonusGP: 0, xp: 0, desc: "Floor gives way into a sudden pit. Pass Body check to scramble clear; fail takes 1d6 fall dmg." },
+      { kind: "spike_trigger", title: "🗡️ Spike / Dart Trigger", checkAttr: "Reflexes", dmgExpr: "1d6", bonusGP: 0, xp: 0, desc: "Pressure plate or tripwire fires darts/spikes. Pass Reflexes check to dodge; fail takes 1d6 dmg." },
+      { kind: "trapped_chest", title: "🧰 Trapped Lockbox", checkAttr: "Reflexes", dmgExpr: "1d6-1", bonusGP: 25, xp: 1, desc: "Holds ~25 gp bonus stash, but spring-loaded needles/gas trigger on failed Reflexes check (1d6-1 dmg)." },
+      { kind: "room_hazard", title: "⏳ Delayed Room-Sized Trap", checkAttr: "Reflexes", dmgExpr: "2d6", countdownTurns: 3, bonusGP: 0, xp: 2, desc: "Takes 3 turns to prime after being triggered before hitting the entire room for 2d6 dmg (Reflexes for half)." }
+    ];
+
+    const DOOR_TYPE_LABELS = {
+      0: "Threshold",
+      1: "Closed",
+      2: "Open Door",
+      3: "Stairs",
+      4: "Bars",
+      5: "Locked",
+      6: "Secret"
+    };
+
+    let GAME = window.D6_GAME_DATA;
+    try {
+      const override = localStorage.getItem("d6d_custom_data_pack");
+      if (override) {
+        const parsed = JSON.parse(override);
+        if (parsed && parsed.monsters && parsed.lootTiers) GAME = parsed;
+      }
+    } catch (e) {}
+
+    if (!GAME) alert("Missing d6_data.js! Place d6_data.js in the same folder.");
+
+    const getTrapCatalog = () => (GAME && Array.isArray(GAME.traps) && GAME.traps.length > 0) ? GAME.traps : FALLBACK_TRAPS;
+
+    const d6 = () => Math.floor(Math.random() * 6) + 1;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const clampStat = v => Math.max(3, Math.min(18, v));
+    const escapeHTML = str => String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    const REST_THRESHOLDS = [6, 9, 12, 15];
+    let shortRestsUsed = 0;
+    let delveTurn = 1;
+    let dungeon = { title: "", story: "", rooms: [] };
+
+    function logMsg(html) {
+      const box = document.getElementById("combatLog");
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      div.innerHTML = html;
+      box.prepend(div);
+    }
+
+    function jumpToRoom(targetIdx) {
+      const targetRoom = dungeon.rooms[targetIdx];
+      if (!targetRoom) return;
+      if (targetRoom.collapsed) {
+        targetRoom.collapsed = false;
+        renderDungeon();
+      }
+      const card = document.getElementById(`roomCard_${targetIdx}`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.remove("jump-highlight");
+      void card.offsetWidth;
+      card.classList.add("jump-highlight");
+      setTimeout(() => card.classList.remove("jump-highlight"), 1200);
+    }
+
+    function stepDelveTurn(delta) {
+      delveTurn = delta === 0 ? 1 : delveTurn + delta;
+      document.getElementById("delveTurnVal").textContent = delveTurn;
+      if (delta > 0) logMsg(`⏱️ Delve Turn <strong>${delveTurn}</strong>.`);
+      autoSaveDungeon();
+    }
+
+    function rollMorale() {
+      const r1 = d6(), r2 = d6();
+      const sum = r1 + r2;
+      const verdict = sum <= 6 ? "Flees / Surrenders!" : sum <= 9 ? "Hesitant / Cautious / Parley" : "Fights On!";
+      logMsg(`🏳️ <strong>Morale Check (2d6):</strong> Rolled ${sum} [${r1}+${r2}] → <strong>${verdict}</strong>`);
+      autoSaveDungeon();
+    }
+
+    function updateShortRestButton() {
+      const btn = document.getElementById("shortRestRollBtn");
+      if (!btn) return;
+      if (shortRestsUsed >= REST_THRESHOLDS.length) {
+        btn.textContent = "😴 Rests (4/4)";
+        btn.disabled = true;
+      } else {
+        const dc = REST_THRESHOLDS[shortRestsUsed];
+        btn.textContent = `😴 1h Rest (<${dc}, ${shortRestsUsed + 1}/4)`;
+        btn.disabled = false;
+      }
+    }
+
+    function rollPartyShortRest() {
+      if (shortRestsUsed >= REST_THRESHOLDS.length) {
+        logMsg(`😴 <strong>Short Rests:</strong> All 4 short-rest increments already used today.`);
+        return;
+      }
+      const dc = REST_THRESHOLDS[shortRestsUsed];
+      const hrNum = shortRestsUsed + 1;
+      shortRestsUsed += 1;
+
+      const dice = [d6(), d6(), d6()];
+      const total = dice[0] + dice[1] + dice[2];
+
+      if (total < dc) {
+        logMsg(`🚨 <strong>Party Short Rest Hr ${hrNum} INTERRUPTED!</strong> Rolled ${total} [${dice.join("+")}] < ${dc} — wandering threat or event occurs (no rest heal).`);
+      } else {
+        logMsg(`😴 <strong>Party Short Rest Hr ${hrNum} Clear!</strong> Rolled ${total} [${dice.join("+")}] ≥ ${dc} — party may take <strong>+1 HP</strong>.`);
+      }
+      updateShortRestButton();
+      autoSaveDungeon();
+    }
+
+    function evalDmg(expr, level = 1) {
+      const bonus = Math.max(0, Math.floor((level - 1) / 2));
+      if (expr === "2") return 2 + bonus;
+      if (expr === "3") return 3 + bonus;
+      if (expr === "1d6-1") return Math.max(1, d6() - 1 + bonus);
+      if (expr === "1d6+1") return d6() + 1 + bonus;
+      if (expr === "1d6+2") return d6() + 2 + bonus;
+      if (expr === "2d6") return d6() + d6() + bonus;
+      return d6() + bonus;
+    }
+
+    function getMonsterXP(mon) {
+      const base = Math.max(1, Math.round((mon.maxHP || 6) / 6));
+      return base + (mon.isElite ? 1 : 0);
+    }
+
+    function toggleRoomCollapse(roomIdx) {
+      const room = dungeon.rooms[roomIdx];
+      if (!room) return;
+      room.collapsed = !room.collapsed;
+      renderDungeon();
+    }
+
+    function toggleAllRoomsCollapse() {
+      if (!dungeon.rooms.length) return;
+      const anyOpen = dungeon.rooms.some(r => !r.collapsed);
+      dungeon.rooms.forEach(r => { r.collapsed = anyOpen; });
+      renderDungeon();
+    }
+
+    function createTrapInstance(typeId = null, partyLevel = 1) {
+      const pool = getTrapCatalog();
+      const tpl = typeId ? (pool.find(t => t.kind === typeId) || pick(pool)) : pick(pool);
+      const scaleNote = partyLevel >= 2 ? ` (Lvl ${partyLevel} scaled)` : "";
+      return {
+        uid: Math.random().toString(36).slice(2, 8),
+        kind: tpl.kind,
+        title: tpl.title,
+        checkAttr: tpl.checkAttr || null,
+        dmgExpr: tpl.dmgExpr || null,
+        bonusGP: tpl.bonusGP || 0,
+        xp: tpl.xp || 0,
+        countdownTurns: tpl.countdownTurns || 0,
+        armedTurnsLeft: null,
+        resolved: false,
+        desc: tpl.desc + scaleNote
+      };
+    }
+
+    function setTrapXP(roomIdx, trapIdx, val) {
+      const trap = dungeon.rooms[roomIdx]?.traps[trapIdx];
+      if (!trap) return;
+      trap.xp = Math.max(0, Math.min(5, parseInt(val, 10) || 0));
+      renderDungeon();
+    }
+
+    function armOrTriggerTrap(roomIdx, trapIdx) {
+      const room = dungeon.rooms[roomIdx];
+      const trap = room.traps[trapIdx];
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+
+      if (trap.kind === "room_hazard" && trap.countdownTurns > 0 && trap.armedTurnsLeft === null) {
+        trap.armedTurnsLeft = trap.countdownTurns;
+        logMsg(`⏳ <strong>${escapeHTML(trap.title)} TRIGGERED!</strong> Priming for <strong>${trap.armedTurnsLeft} turns</strong>—escape or disarm before ${escapeHTML(trap.dmgExpr)} room dmg!`);
+        renderDungeon();
+        return;
+      }
+
+      const dmg = trap.dmgExpr ? evalDmg(trap.dmgExpr, level) : 0;
+      trap.resolved = true;
+      trap.armedTurnsLeft = null;
+
+      if (trap.bonusGP > 0) {
+        room.lootGenerated = true;
+        room.hiddenLoot.push({
+          label: `💎 ${trap.title.replace(/^[^\s]+\s/, "")} Stash (${trap.bonusGP} gp)`,
+          dmSecret: "",
+          code: `G:${trap.bonusGP}`,
+          gp: trap.bonusGP,
+          claimed: false
+        });
+      }
+
+      const halfHint = dmg > 0 ? ` (Half on save: ${Math.floor(dmg / 2)})` : "";
+      const dmgText = dmg > 0 ? ` → <strong>${dmg} dmg</strong>${halfHint} (${escapeHTML(trap.dmgExpr)})` : " → Opened / unlocked";
+      const attrLabel = trap.checkAttr ? ` (${escapeHTML(trap.checkAttr)})` : "";
+      const xpTag = trap.xp > 0 ? ` • <strong>+${trap.xp} XP</strong>` : "";
+      logMsg(`⚠️ <strong>${escapeHTML(trap.title)}</strong>${attrLabel}${dmgText}${xpTag}${trap.bonusGP ? ` (+${trap.bonusGP} gp in Hidden Loot)` : ""}.`);
+      renderDungeon();
+    }
+
+    function tickRoomTrap(roomIdx, trapIdx) {
+      const trap = dungeon.rooms[roomIdx].traps[trapIdx];
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      if (trap.armedTurnsLeft === null) return;
+
+      trap.armedTurnsLeft -= 1;
+      if (trap.armedTurnsLeft <= 0) {
+        const dmg = evalDmg(trap.dmgExpr || "2d6", level);
+        trap.resolved = true;
+        trap.armedTurnsLeft = null;
+        const xpTag = trap.xp > 0 ? ` • <strong>+${trap.xp} XP</strong>` : "";
+        logMsg(`💥 <strong>ROOM TRAP DETONATED!</strong> ${escapeHTML(trap.title)} hits everyone in the room for <strong>${dmg} dmg</strong> (Half: <strong>${Math.floor(dmg / 2)}</strong>)${xpTag}!`);
+      } else {
+        logMsg(`⏳ <strong>${escapeHTML(trap.title)}:</strong> ${trap.armedTurnsLeft} turn(s) remaining before detonation!`);
+      }
+      renderDungeon();
+    }
+
+    function disarmTrap(roomIdx, trapIdx) {
+      const trap = dungeon.rooms[roomIdx].traps[trapIdx];
+      trap.resolved = true;
+      trap.armedTurnsLeft = null;
+      const xpTag = trap.xp > 0 ? ` (<strong>+${trap.xp} XP</strong>)` : "";
+      logMsg(`🔓 <strong>${escapeHTML(trap.title)}</strong> opened / disarmed${xpTag}.`);
+      renderDungeon();
+    }
+
+    function addTrapToRoom(roomIdx) {
+      const sel = document.getElementById(`addTrapSelect_${roomIdx}`);
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      dungeon.rooms[roomIdx].traps.push(createTrapInstance(sel.value, level));
+      renderDungeon();
+    }
+
+    function removeTrapFromRoom(roomIdx, trapIdx) {
+      dungeon.rooms[roomIdx].traps.splice(trapIdx, 1);
+      renderDungeon();
+    }
+
+    function toggleDifficultTerrain(roomIdx) {
+      const room = dungeon.rooms[roomIdx];
+      if (!room) return;
+      room.difficultTerrain = !room.difficultTerrain;
+      logMsg(`🌊 <strong>${escapeHTML(room.title)}:</strong> Difficult Terrain ${room.difficultTerrain ? "ON (-2 MV unless flying or swimming)" : "OFF"}.`);
+      renderDungeon();
+    }
+
+    function handleMonsterDragStart(ev, fromRoomIdx, monIdx) {
+      ev.dataTransfer.setData("text/plain", `mon:${fromRoomIdx}:${monIdx}`);
+    }
+
+    function handleMonsterGridDragOver(ev, gridEl) {
+      ev.preventDefault();
+      gridEl.classList.add("drag-over");
+    }
+
+    function handleMonsterGridDragLeave(gridEl) {
+      gridEl.classList.remove("drag-over");
+    }
+
+    function handleMonsterGridDrop(ev, toRoomIdx) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      document.querySelectorAll(".monster-grid.drag-over").forEach(el => el.classList.remove("drag-over"));
+
+      const payload = ev.dataTransfer.getData("text/plain");
+      if (!payload || !payload.startsWith("mon:")) return;
+      const [, fromStr, monStr] = payload.split(":");
+      const fromRoomIdx = parseInt(fromStr, 10);
+      const monIdx = parseInt(monStr, 10);
+      if (isNaN(fromRoomIdx) || isNaN(monIdx) || fromRoomIdx === toRoomIdx) return;
+
+      const sourceRoom = dungeon.rooms[fromRoomIdx];
+      const targetRoom = dungeon.rooms[toRoomIdx];
+      if (!sourceRoom || !targetRoom || !sourceRoom.monsters[monIdx]) return;
+
+      const [movedMon] = sourceRoom.monsters.splice(monIdx, 1);
+      targetRoom.monsters.push(movedMon);
+      logMsg(`🏃 <strong>${escapeHTML(movedMon.name)}</strong> moved from <strong>${escapeHTML(sourceRoom.title)}</strong> to <strong>${escapeHTML(targetRoom.title)}</strong>!`);
+      renderDungeon();
+    }
+
+    function rectsAreAdjacent(a, b) {
+      if (!a || !b) return false;
+      const aRight = a.x + a.w, aBottom = a.y + a.h;
+      const bRight = b.x + b.w, bBottom = b.y + b.h;
+      return (aRight >= b.x - 1 && a.x <= bRight + 1) && (aBottom >= b.y - 1 && a.y <= bBottom + 1);
+    }
+
+    function getAdjacentRoomIndices(roomIdx) {
+      const current = dungeon.rooms[roomIdx];
+      if (current && Array.isArray(current.exits) && current.exits.length > 0) {
+        return current.exits.map(ex => ex.targetIdx).filter(idx => typeof idx === "number" && idx >= 0 && idx < dungeon.rooms.length);
+      }
+      const adj = [];
+      if (current && current.rect) {
+        dungeon.rooms.forEach((other, idx) => {
+          if (idx !== roomIdx && other.rect && rectsAreAdjacent(current.rect, other.rect)) {
+            adj.push(idx);
+          }
+        });
+      }
+      if (adj.length === 0) {
+        if (roomIdx > 0) adj.push(roomIdx - 1);
+        if (roomIdx < dungeon.rooms.length - 1) adj.push(roomIdx + 1);
+      }
+      return adj;
+    }
+
+    function checkReinforcements(targetRoomIdx) {
+      const targetRoom = dungeon.rooms[targetRoomIdx];
+      if (!targetRoom) return;
+
+      const adjIndices = getAdjacentRoomIndices(targetRoomIdx);
+      const candidates = [];
+      adjIndices.forEach(aIdx => {
+        dungeon.rooms[aIdx].monsters.forEach((m, mIdx) => {
+          if (m.curHP > 0) candidates.push({ fromIdx: aIdx, monIdx: mIdx, mon: m });
+        });
+      });
+
+      if (candidates.length === 0) {
+        logMsg(`📣 <strong>Reinforcement Check (${escapeHTML(targetRoom.title)}):</strong> No living monsters in connected areas to hear the fight.`);
+        autoSaveDungeon();
+        return;
+      }
+
+      const picked = pick(candidates);
+      const mind = picked.mon.attrs.Mind || 10;
+      const r1 = d6(), r2 = d6(), r3 = d6();
+      const total = r1 + r2 + r3;
+
+      if (total <= mind) {
+        const [moved] = dungeon.rooms[picked.fromIdx].monsters.splice(picked.monIdx, 1);
+        targetRoom.monsters.push(moved);
+        logMsg(`📣 <strong>Reinforcements Arrived!</strong> ${escapeHTML(moved.name)} from <strong>${escapeHTML(dungeon.rooms[picked.fromIdx].title)}</strong> heard the battle (Mind ${total} ≤ ${mind}) and joined <strong>${escapeHTML(targetRoom.title)}</strong>!`);
+      } else {
+        logMsg(`🤫 <strong>No Reinforcements:</strong> Nearby ${escapeHTML(picked.mon.name)} rolled ${total} [${r1}+${r2}+${r3}] vs. Mind ${mind} and didn't notice.`);
+      }
+      renderDungeon();
+    }
+
+    function generateMerchant() {
+      const tier = document.getElementById("merchantTier").value;
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      let pool = GAME.catalog.filter(i => i.shopPool && !i.alwaysStocked && (i.minLevel || 1) <= Math.max(level, tier === "arcane" ? 3 : level));
+      if (tier === "peddler") pool = pool.filter(i => i.price <= 60);
+      if (tier === "arcane") pool = pool.filter(i => i.cat === "spell" || i.isIngredient || i.cat === "trinket" || i.price >= 30);
+
+      const count = tier === "peddler" ? 4 : tier === "town" ? 6 : 7;
+      const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+      const code = "M:" + chosen.map(c => c.id).join(",");
+
+      document.getElementById("merchantOutput").innerHTML = `
+        <div class="merchant-out">
+          <div><strong>Special Stock (+ Town Staples):</strong></div>
+          <ul style="margin:4px 0; padding-left:16px;">
+            ${chosen.map(c => `<li>${escapeHTML(c.title)} (${c.price} gp)</li>`).join("")}
+          </ul>
+          <div>Share Code: <span class="code-tag" title="Players paste this in Tab 2">${escapeHTML(code)}</span></div>
+        </div>
+      `;
+    }
+
+    function rollRoomInitiative(roomIdx) {
+      const room = dungeon.rooms[roomIdx];
+      const n = Math.max(1, parseInt(document.getElementById("numPlayers").value, 10) || 4);
+      const hasCamo = room.monsters.some(m => m.curHP > 0 && m.trait && m.trait.isCamo);
+
+      const dice = [];
+      for (let i = 0; i < n; i++) dice.push(d6());
+      const rawTotal = dice.reduce((a, b) => a + b, 0);
+      const finalTotal = hasCamo ? Math.max(1, rawTotal - 3) : rawTotal;
+
+      const camoNote = hasCamo ? ` - 3 Camouflage = ${finalTotal}` : "";
+      const text = `${room.title}: Monsters rolled ${finalTotal} [${dice.join("+")}${camoNote}] (Lower wins!)`;
+      document.getElementById("initResult").textContent = text;
+      logMsg(`🎲 <strong>${escapeHTML(text)}</strong>`);
+      autoSaveDungeon();
+    }
+
+    function rollWantedBounty(roomIdx, monIdx) {
+      const mon = dungeon.rooms[roomIdx].monsters[monIdx];
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      const r1 = d6(), r2 = d6();
+      const bounty = (r1 + r2) * level;
+      logMsg(`📜 <strong>Wanted Bounty (${escapeHTML(mon.name)}):</strong> (${r1}+${r2}) × Lvl ${level} = <strong>${bounty} gp</strong>! Code: <span class="code-tag">G:${bounty}</span>`);
+      autoSaveDungeon();
+    }
+
+    function spawnMonsterInstance(template, levelBonusHP = 0, addTraitChance = 0.35, allowElite = true) {
+      const trait = Math.random() < addTraitChance ? pick(GAME.monsterTraits) : null;
+      const isElite = allowElite && template.tier < 3 && Math.random() < 0.22;
+      const hpJitter = template.tier === 3 ? 0 : (Math.floor(Math.random() * 3) - 1);
+      const eliteHP = isElite ? 3 : 0;
+      const totalHP = Math.max(2, template.hp + levelBonusHP + hpJitter + eliteHP);
+
+      const attrs = { ...template.attrs };
+      const statKeys = ["Mind", "Body", "Reflexes", "Spirit"];
+      const tweakKey = pick(statKeys);
+      const tweakDelta = isElite ? 1 : (Math.random() < 0.5 ? 1 : -1);
+      attrs[tweakKey] = clampStat(attrs[tweakKey] + tweakDelta);
+
+      const scaledLoot = Math.round((template.lootValue || 15) * (1 + levelBonusHP * 0.08) * (isElite ? 1.4 : 1));
+      const displayName = isElite ? `⭐ Elite ${template.name}` : template.name;
+
+      return {
+        uid: Math.random().toString(36).slice(2, 9),
+        templateId: template.id,
+        name: displayName,
+        isElite,
+        lootStyle: template.lootStyle || "humanoid",
+        maxHP: totalHP,
+        curHP: totalHP,
+        mv: template.mv,
+        dmg: template.dmg,
+        lootValue: scaledLoot,
+        attackAttr: template.attackAttr || "Body",
+        attrs,
+        trait
+      };
+    }
+
+    function rollTrinketEffect() {
+      const r = Math.random();
+      if (r < 0.60) return GAME.trinketEffects[0];
+      const boons = GAME.trinketEffects.filter(e => e.type === "boon");
+      const curses = GAME.trinketEffects.filter(e => e.type === "curse");
+      return r < 0.85 ? pick(boons) : pick(curses);
+    }
+
+    function pickWeightedLootItem(candidatePool, dominantStyle, hasBeastsInRoom) {
+      const validPool = hasBeastsInRoom ? candidatePool : candidatePool.filter(it => !it.beastOnly);
+      if (validPool.length === 0) return candidatePool[0];
+
+      let gearWeight = 0.45;
+      if (dominantStyle === "beast") gearWeight = 0.10;
+      else if (dominantStyle === "undead") gearWeight = 0.30;
+      else if (dominantStyle === "humanoid" || dominantStyle === "caster") gearWeight = 0.65;
+      else if (dominantStyle === "boss") gearWeight = 0.60;
+
+      const wantGear = Math.random() < gearWeight;
+      const matching = validPool.filter(it => (it.kind === "gear") === wantGear);
+      return matching.length > 0 ? pick(matching) : pick(validPool);
+    }
+
+    function generateRoomTreasure(monsters, partyLevel, fallbackBudget = null) {
+      const baseBudget = monsters.length > 0
+        ? monsters.reduce((s, m) => s + (m.lootValue || 15), 0)
+        : (fallbackBudget || 20);
+      const variance = 0.85 + Math.random() * 0.35;
+      const totalRoomBudget = Math.max(6, Math.round(baseBudget * variance));
+      let remaining = totalRoomBudget;
+
+      const hasBeastsInRoom = monsters.some(m => m.lootStyle === "beast");
+      const styleCounts = {};
+      monsters.forEach(m => { styleCounts[m.lootStyle] = (styleCounts[m.lootStyle] || 0) + 1; });
+      const dominantStyle = Object.keys(styleCounts).sort((a, b) => styleCounts[b] - styleCounts[a])[0] || "humanoid";
+
+      let candidatePool = [...GAME.lootTiers[1]];
+      if (remaining >= 30 || partyLevel >= 2) candidatePool = candidatePool.concat(GAME.lootTiers[2]);
+      if (remaining >= 90 || partyLevel >= 3) candidatePool = candidatePool.concat(GAME.lootTiers[3]);
+
+      let itemBudget = Math.floor(remaining * (0.58 + Math.random() * 0.22));
+      const allDrops = [];
+      let safety = 0;
+
+      while (itemBudget >= 4 && allDrops.length < 5 && safety < 25) {
+        safety++;
+        const affordable = candidatePool.filter(it => it.gp <= itemBudget && (hasBeastsInRoom || !it.beastOnly));
+        if (affordable.length === 0) break;
+
+        const chosen = pickWeightedLootItem(affordable, dominantStyle, hasBeastsInRoom);
+        let label = `${chosen.text} (${chosen.gp} gp)`;
+        let code = chosen.catalogId ? `L:${chosen.catalogId}` : `G:${chosen.gp}`;
+        let dmSecret = "";
+
+        if (chosen.randomSpell) {
+          const sp = pick(GAME.catalog.filter(c => c.cat === "spell" && (c.minLevel || 1) === 1));
+          label = `${sp.title} (${chosen.gp} gp)`;
+          code = `L:${sp.id}`;
+        } else if (chosen.randomAdvancedSpell) {
+          const adv = GAME.catalog.filter(c => c.cat === "spell" && (c.minLevel || 1) >= 3);
+          const sp = adv.length ? pick(adv) : pick(GAME.catalog.filter(c => c.cat === "spell"));
+          label = `${sp.title} (${chosen.gp} gp)`;
+          code = `L:${sp.id}`;
+        } else if (chosen.kind === "trinket" && chosen.catalogId) {
+          const eff = rollTrinketEffect();
+          code = `T:${chosen.catalogId}:${eff.id}`;
+          dmSecret = eff.id === "m0" ? " [Mundane]" : ` [${eff.name}]`;
+        }
+
+        allDrops.push({ label, dmSecret, code, gp: chosen.gp, claimed: false });
+        itemBudget -= chosen.gp;
+        remaining -= chosen.gp;
+      }
+
+      const targetVisibleGP = Math.max(2, Math.round(totalRoomBudget * 0.28));
+
+      if (remaining > 0) {
+        const smallCoin = Math.min(remaining, Math.max(2, Math.round(remaining * 0.3)));
+        const bigCoin = remaining - smallCoin;
+        if (smallCoin > 0) allDrops.push({ label: `🪙 Loose Coins (${smallCoin} gp)`, dmSecret: "", code: `G:${smallCoin}`, gp: smallCoin, claimed: false });
+        if (bigCoin > 0) allDrops.push({ label: `🪙 Stashed Coin Pouch (${bigCoin} gp)`, dmSecret: "", code: `G:${bigCoin}`, gp: bigCoin, claimed: false });
+      }
+
+      allDrops.sort((a, b) => a.gp - b.gp);
+      const visibleLoot = [];
+      const hiddenLoot = [];
+      let visRunningGP = 0;
+
+      allDrops.forEach((drop, idx) => {
+        if ((visRunningGP + drop.gp <= targetVisibleGP || (visibleLoot.length === 0 && idx === 0 && drop.gp <= totalRoomBudget * 0.45)) && hiddenLoot.length < allDrops.length - 1) {
+          visibleLoot.push(drop);
+          visRunningGP += drop.gp;
+        } else {
+          hiddenLoot.push(drop);
+        }
+      });
+
+      return { visibleLoot, hiddenLoot };
+    }
+
+    function populateMonstersForBudget(budget, partyLevel, isFinal, bossMode, progression = 0.5, rect = null) {
+      const monsters = [];
+      const useBoss = isFinal && (bossMode === "yes" || (bossMode === "scaled" && partyLevel >= 2));
+
+      if (useBoss) {
+        const bossTpl = GAME.monsters.find(m => m.tier === 3) || pick(GAME.monsters);
+        const scaleHP = Math.max(0, (partyLevel - 2) * 6);
+        monsters.push(spawnMonsterInstance(bossTpl, scaleHP, 0.75, false));
+        return monsters;
+      }
+
+      const area = rect ? Math.max(1, (rect.w || 3) * (rect.h || 3)) : 20;
+      const maxBodiesBySpace = Math.max(1, Math.floor(area / 4));
+
+      const earlyPool = GAME.monsters.filter(m => m.tier === 1);
+      const midLatePool = GAME.monsters.filter(m => m.tier <= 2);
+      const pool = progression < 0.35
+        ? earlyPool
+        : progression < 0.7
+          ? [...earlyPool, ...midLatePool]
+          : midLatePool;
+
+      const progMult = 0.7 + progression * 0.55;
+      let rem = Math.round(budget * progMult);
+      let safety = 0;
+
+      while (rem > 3 && monsters.length < maxBodiesBySpace && safety < 25) {
+        safety++;
+        const candidate = pick(pool);
+        if (candidate.hp <= rem + 4) {
+          const hpMod = progression >= 0.65 && partyLevel > 1 ? (partyLevel - 1) * 2 : 0;
+          const traitChance = Math.min(0.75, 0.15 + progression * 0.45);
+          const allowElite = progression >= 0.4;
+          monsters.push(spawnMonsterInstance(candidate, hpMod, traitChance, allowElite));
+          rem -= (candidate.hp + hpMod);
+        }
+      }
+      if (monsters.length === 0) monsters.push(spawnMonsterInstance(earlyPool[0] || GAME.monsters[0], 0, 0, false));
+      return monsters;
+    }
+
+    // Generates door/connection links for randomly generated rooms
+    function wireGeneratedRoomExits(rooms, trapChance, level) {
+      const addBidirectionalExit = (aIdx, bIdx, doorState) => {
+        const a = rooms[aIdx], b = rooms[bIdx];
+        if (!a || !b || aIdx === bIdx) return;
+        if (!a.exits.some(e => e.targetIdx === bIdx)) {
+          a.exits.push({ targetIdx: bIdx, label: b.shortLabel, doorState });
+        }
+        if (!b.exits.some(e => e.targetIdx === aIdx)) {
+          b.exits.push({ targetIdx: aIdx, label: a.shortLabel, doorState });
+        }
+      };
+
+      const doorPool = ["Open", "Closed Door", "Closed / Locked", "Secret Door"];
+
+      for (let i = 0; i < rooms.length - 1; i++) {
+        const useTrapDoor = Math.random() < Math.min(0.65, trapChance * 0.7);
+        const stateLabel = useTrapDoor
+          ? pick(["Closed / Locked", "Secret Door", "Closed Door"])
+          : "Open";
+
+        addBidirectionalExit(i, i + 1, stateLabel);
+        if (stateLabel === "Closed / Locked") {
+          rooms[i].traps.push(createTrapInstance("locked_door", level));
+        } else if (stateLabel === "Secret Door") {
+          rooms[i].traps.push(createTrapInstance("symbol_door", level));
+        }
+      }
+
+      if (rooms.length >= 3 && Math.random() < 0.5) {
+        addBidirectionalExit(0, rooms.length - 1, pick(doorPool));
+      }
+    }
+
+    function buildDungeon() {
+      const players = Math.max(1, parseInt(document.getElementById("numPlayers").value, 10) || 4);
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      const roomCount = Math.max(1, parseInt(document.getElementById("numRooms").value, 10) || 3);
+      const bossMode = document.getElementById("bossMode").value;
+      const trapChance = parseFloat(document.getElementById("trapDensity").value) || 0.5;
+
+      shortRestsUsed = 0;
+      delveTurn = 1;
+      document.getElementById("delveTurnVal").textContent = "1";
+      updateShortRestButton();
+
+      dungeon.title = "Random Dungeon Delve";
+      dungeon.story = "";
+      const rooms = [];
+      const usedPrompts = [...GAME.roomPrompts].sort(() => Math.random() - 0.5);
+      const baseBudget = players * (5 + level * 3);
+
+      for (let r = 0; r < roomCount; r++) {
+        const isFinal = r === roomCount - 1;
+        const progression = roomCount === 1 ? 0.5 : r / (roomCount - 1);
+        const w = Math.floor(Math.random() * 4) + 3; // 3..6
+        const h = Math.floor(Math.random() * 4) + 3; // 3..6
+        const rect = { x: r * 6, y: 0, w, h };
+
+        const prompt = usedPrompts[r % usedPrompts.length];
+        const budget = Math.round(baseBudget * (isFinal ? 1.25 : 0.9));
+        const monsters = populateMonstersForBudget(budget, level, isFinal, bossMode, progression, rect);
+        const { visibleLoot, hiddenLoot } = generateRoomTreasure(monsters, level, budget);
+        const traps = Math.random() < trapChance ? [createTrapInstance(null, level)] : [];
+        const diffTerrain = prompt.toLowerCase().includes("flooded") || prompt.toLowerCase().includes("chasm");
+        const shortLabel = `Room ${r + 1}`;
+
+        rooms.push({
+          number: r + 1,
+          isFinal,
+          progression,
+          rect,
+          collapsed: false,
+          shortLabel,
+          title: isFinal ? `${shortLabel} (${w}×${h}) — Final Chamber` : `${shortLabel} (${w}×${h})`,
+          prompt,
+          mapNote: "",
+          difficultTerrain: diffTerrain,
+          monsters,
+          traps,
+          exits: [],
+          visibleLoot,
+          hiddenLoot,
+          lootGenerated: true,
+          hiddenRevealed: false
+        });
+      }
+
+      wireGeneratedRoomExits(rooms, trapChance, level);
+      dungeon.rooms = rooms;
+      logMsg(`🏰 Generated <strong>${roomCount} rooms</strong> with sizes &amp; doors for <strong>${players} Level ${level}</strong> players.`);
+      renderDungeon();
+    }
+
+    function regenSingleRoom(roomIdx) {
+      const room = dungeon.rooms[roomIdx];
+      if (!room) return;
+      const players = Math.max(1, parseInt(document.getElementById("numPlayers").value, 10) || 4);
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      const bossMode = document.getElementById("bossMode").value;
+      const trapChance = parseFloat(document.getElementById("trapDensity").value) || 0.5;
+      const prog = room.progression !== undefined ? room.progression : (roomIdx / Math.max(1, dungeon.rooms.length - 1));
+
+      if (!room.rect || room.rect.w <= 1) {
+        const w = Math.floor(Math.random() * 4) + 3;
+        const h = Math.floor(Math.random() * 4) + 3;
+        room.rect = { ...(room.rect || { x: roomIdx * 6, y: 0 }), w, h };
+        room.title = `${room.shortLabel || `Room ${roomIdx + 1}`} (${w}×${h})${room.isFinal ? " — Final Chamber" : ""}`;
+      }
+
+      const budget = Math.round(players * (5 + level * 3) * (room.isFinal ? 1.2 : 0.95));
+      room.monsters = populateMonstersForBudget(budget, level, room.isFinal, bossMode, prog, room.rect);
+      room.traps = Math.random() < trapChance ? [createTrapInstance(null, level)] : [];
+      const { visibleLoot, hiddenLoot } = generateRoomTreasure(room.monsters, level, budget);
+      room.visibleLoot = visibleLoot;
+      room.hiddenLoot = hiddenLoot;
+      room.lootGenerated = true;
+      room.hiddenRevealed = false;
+
+      logMsg(`🎲 Regenerated <strong>${escapeHTML(room.title)}</strong> (space cap: ${Math.max(1, Math.floor((room.rect.w * room.rect.h) / 4))} bodies).`);
+      renderDungeon();
+    }
+
+    function rollRoomLoot(roomIdx) {
+      const room = dungeon.rooms[roomIdx];
+      if (!room) return;
+      const players = Math.max(1, parseInt(document.getElementById("numPlayers").value, 10) || 4);
+      const level = Math.max(1, parseInt(document.getElementById("partyLevel").value, 10) || 1);
+      const fallback = Math.round(players * 6 * level);
+      const { visibleLoot, hiddenLoot } = generateRoomTreasure(room.monsters, level, fallback);
+      room.visibleLoot = visibleLoot;
+      room.hiddenLoot = hiddenLoot;
+      room.lootGenerated = true;
+      room.hiddenRevealed = false;
+      const gp = [...visibleLoot, ...hiddenLoot].reduce((s, i) => s + i.gp, 0);
+      logMsg(`🪙 Rolled loot for <strong>${escapeHTML(room.title)}</strong> (${gp} gp total).`);
+      renderDungeon();
+    }
+
+    function clearTreasurePool(roomIdx, poolKey) {
+      const room = dungeon.rooms[roomIdx];
+      if (!room) return;
+      room[poolKey] = [];
+      if (poolKey === "hiddenLoot") room.hiddenRevealed = true;
+      const label = poolKey === "visibleLoot" ? "Visible" : "Hidden";
+      logMsg(`🗑️ Cleared ${label} treasure in <strong>${escapeHTML(room.title)}</strong>.`);
+      renderDungeon();
+    }
+
+    function handleOnePageImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try { importOnePageDungeonObject(JSON.parse(e.target.result)); }
+        catch { alert("Could not parse One-Page Dungeon JSON file."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleViperKnight() {
+      importOnePageDungeonObject(SAMPLE_VIPER_KNIGHT);
+    }
+
+    // Computes connected areas & door types for imported 1PD rects and doors
+	function isStandaloneHallwayRect(rc) {
+      const w = rc.w || 1;
+      const h = rc.h || 1;
+      const minSide = Math.min(w, h);
+      const maxSide = Math.max(w, h);
+      return minSide === 1 && maxSide >= 3;
+    }
+	
+	function rectsShareEdge(a, b) {
+      if (!a || !b) return false;
+      const aRight = a.x + a.w, aBottom = a.y + a.h;
+      const bRight = b.x + b.w, bBottom = b.y + b.h;
+
+      const touchVert = (aRight === b.x || bRight === a.x) &&
+        Math.min(aBottom, bBottom) > Math.max(a.y, b.y);
+      const touchHoriz = (aBottom === b.y || bBottom === a.y) &&
+        Math.min(aRight, bRight) > Math.max(a.x, b.x);
+
+      return touchVert || touchHoriz;
+    }
+
+    function findDoorBetweenRects(a, b, doors) {
+      if (!Array.isArray(doors) || doors.length === 0) return null;
+      const aRight = a.x + a.w, aBottom = a.y + a.h;
+      const bRight = b.x + b.w, bBottom = b.y + b.h;
+
+      // Check if a door sits along the shared boundary between rect A and rect B
+      for (const d of doors) {
+        const dx = d.x, dy = d.y;
+        const nearA = dx >= a.x - 1 && dx <= aRight && dy >= a.y - 1 && dy <= aBottom;
+        const nearB = dx >= b.x - 1 && dx <= bRight && dy >= b.y - 1 && dy <= bBottom;
+        if (nearA && nearB) return d;
+      }
+      return null;
+    }
+	
+    function computeOnePageExits(rooms, rawRects, rawDoors) {
+      const doors = Array.isArray(rawDoors) ? rawDoors : [];
+      const allRects = Array.isArray(rawRects) ? rawRects : [];
+      const thresholdRects = allRects.filter(rc => (rc.w || 1) === 1 && (rc.h || 1) === 1);
+
+      rooms.forEach((r, i) => {
+        const found = [];
+        rooms.forEach((other, j) => {
+          if (i === j || !r.rect || !other.rect) return;
+
+          let connected = rectsShareEdge(r.rect, other.rect);
+          let doorObj = connected ? findDoorBetweenRects(r.rect, other.rect, doors) : null;
+
+          // Also check if a 1x1 threshold connects the two rects
+          if (!connected) {
+            for (const th of thresholdRects) {
+              const touchesA = rectsShareEdge(r.rect, th);
+              const touchesB = rectsShareEdge(other.rect, th);
+              if (touchesA && touchesB) {
+                connected = true;
+                doorObj = doors.find(d => d.x === th.x && d.y === th.y) || null;
+                break;
+              }
+            }
+          }
+
+          if (connected) {
+            const stateLabel = doorObj
+              ? (DOOR_TYPE_LABELS[doorObj.type] || `Door Type ${doorObj.type}`)
+              : "Open";
+            found.push({
+              targetIdx: j,
+              label: other.shortLabel,
+              doorState: stateLabel
+            });
+          }
+        });
+        r.exits = found;
+      });
+    }
+
+    function importOnePageDungeonObject(mapData) {
+      if (!mapData || !Array.isArray(mapData.rects)) {
+        alert("Invalid One-Page Dungeon JSON: missing 'rects' array.");
+        return;
+      }
+
+      // Keep rooms and >2x1 hallways as cards; treat 1x1 and 2x1 connectors as thresholds
+      const cardRects = mapData.rects.filter(rc => {
+        const w = rc.w || 1, h = rc.h || 1;
+        return (w * h > 2);
+      });
+      const sourceRects = cardRects.length > 0 ? cardRects : mapData.rects;
+
+      const notes = Array.isArray(mapData.notes) ? mapData.notes : [];
+      const roomNotes = sourceRects.map(() => []);
+      notes.forEach(n => {
+        if (!n.pos || typeof n.pos.x !== "number" || typeof n.pos.y !== "number") return;
+        let bestIdx = 0, bestDist = Infinity;
+        sourceRects.forEach((rc, idx) => {
+          const cx = (rc.x || 0) + (rc.w || 1) / 2;
+          const cy = (rc.y || 0) + (rc.h || 1) / 2;
+          const dist = Math.hypot(cx - n.pos.x, cy - n.pos.y);
+          if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+        });
+        const text = escapeHTML(n.text || "");
+        roomNotes[bestIdx].push(n.ref ? `[${escapeHTML(n.ref)}] ${text}` : text);
+      });
+
+      const doorsCount = Array.isArray(mapData.doors) ? mapData.doors.length : 0;
+
+      const rooms = sourceRects.map((rc, idx) => {
+        const w = rc.w || 1, h = rc.h || 1;
+        const isHall = isStandaloneHallwayRect(rc);
+        const isFinal = !!rc.ending || idx === sourceRects.length - 1;
+        const progression = sourceRects.length === 1 ? 0.5 : idx / (sourceRects.length - 1);
+        const customName = typeof rc.name === "string" && rc.name.trim()
+          ? rc.name.trim()
+          : (typeof rc.label === "string" && rc.label.trim() ? rc.label.trim() : "");
+        const defaultLabel = isHall ? `Hallway ${idx + 1}` : `Area ${idx + 1}`;
+        const shortLabel = customName || defaultLabel;
+        const colNote = (Array.isArray(mapData.columns) && mapData.columns.length > 0 && idx === 0)
+          ? `Pillars/columns present (${mapData.columns.length}) for cover.`
+          : "";
+
+        return {
+          number: idx + 1,
+          isFinal,
+          progression,
+          rect: { x: rc.x || 0, y: rc.y || 0, w, h },
+          collapsed: false,
+          shortLabel,
+          title: `${shortLabel} (${w}×${h})${rc.ending ? " — Sanctum / Exit" : ""}`,
+          prompt: colNote || (isHall ? "Corridor / passage." : GAME.roomPrompts[idx % GAME.roomPrompts.length]),
+          mapNote: roomNotes[idx].join(" • "),
+          difficultTerrain: false,
+          monsters: [],
+          traps: [],
+          exits: [],
+          visibleLoot: [],
+          hiddenLoot: [],
+          lootGenerated: false,
+          hiddenRevealed: false
+        };
+      });
+
+      computeOnePageExits(rooms, mapData.rects, mapData.doors);
+
+      dungeon = {
+        title: mapData.title || "Imported One-Page Dungeon",
+        story: mapData.story ? `${escapeHTML(mapData.story)} <em>(${doorsCount} map doors/thresholds noted.)</em>` : "",
+        rooms
+      };
+
+      logMsg(`🗺️ Imported <strong>${escapeHTML(dungeon.title)}</strong> (${rooms.length} rooms/corridors, thresholds filtered).`);
+      renderDungeon();
+    }
+
+    function adjustMonsterHP(roomIdx, monIdx, delta) {
+      const mon = dungeon.rooms[roomIdx].monsters[monIdx];
+      mon.curHP = Math.max(0, Math.min(mon.maxHP, mon.curHP + delta));
+      renderDungeon();
+    }
+
+    function addMonsterToRoom(roomIdx) {
+      const sel = document.getElementById(`addMonSelect_${roomIdx}`);
+      const tpl = GAME.monsters.find(m => m.id === sel.value);
+      if (!tpl) return;
+      dungeon.rooms[roomIdx].monsters.push(spawnMonsterInstance(tpl, 0, 0.3, true));
+      renderDungeon();
+    }
+
+    function removeMonsterFromRoom(roomIdx, monIdx) {
+      dungeon.rooms[roomIdx].monsters.splice(monIdx, 1);
+      renderDungeon();
+    }
+
+    function toggleClaimLoot(roomIdx, poolKey, itemIdx) {
+      const item = dungeon.rooms[roomIdx][poolKey][itemIdx];
+      if (!item) return;
+      item.claimed = !item.claimed;
+      renderDungeon();
+    }
+
+    function revealRoomHiddenLoot(roomIdx) {
+      dungeon.rooms[roomIdx].hiddenRevealed = true;
+      renderDungeon();
+    }
+
+    function revealAllHiddenLoot() {
+      let grandGP = 0;
+      dungeon.rooms.forEach(room => {
+        if (!room.lootGenerated) return;
+        room.hiddenRevealed = true;
+        grandGP += [...room.visibleLoot, ...room.hiddenLoot].reduce((s, i) => s + i.gp, 0);
+      });
+      const xpEarned = Math.floor(grandGP / 300) * 2;
+      logMsg(`🏆 <strong>All Generated Loot Revealed:</strong> ${grandGP} gp total (${xpEarned} XP at 300gp = 2XP).`);
+      renderDungeon();
+    }
+
+    function rollMonsterAttack(roomIdx, monIdx) {
+      const mon = dungeon.rooms[roomIdx].monsters[monIdx];
+      const r1 = d6(), r2 = d6(), r3 = d6();
+      const total = r1 + r2 + r3;
+      const target = mon.attrs[mon.attackAttr] || mon.attrs.Body;
+
+      const isCrit = total <= 4;
+      const isFumble = total >= 17;
+      const hit = isCrit || (!isFumble && total <= target);
+
+      let dmgText = "";
+      if (hit) {
+        const hitDmg = evalDmg(mon.dmg, 1);
+        const dmg = isCrit ? hitDmg + evalDmg(mon.dmg, 1) : hitDmg;
+        dmgText = ` → <strong>${dmg} dmg</strong> (Half: ${Math.floor(dmg / 2)}) (${escapeHTML(mon.dmg)}${isCrit ? " ×2 CRIT!" : ""})`;
+      }
+
+      const status = isCrit ? "🌟 CRIT HIT" : isFumble ? "💥 FUMBLE" : hit ? "✅ HIT" : "❌ MISS";
+      logMsg(`⚔️ <strong>${escapeHTML(mon.name)}</strong> (${mon.attackAttr} ≤ ${target}): Rolled ${total} [${r1}+${r2}+${r3}] ${status}${dmgText}`);
+      autoSaveDungeon();
+    }
+
+    function renderLootRow(rIdx, poolKey, item, idx) {
+      return `
+        <div class="loot-item-row ${item.claimed ? "claimed" : ""}">
+          <label style="display:flex; align-items:center; gap:5px; margin:0; text-transform:none; color:var(--ink); font-size:0.78rem; cursor:pointer;">
+            <input type="checkbox" ${item.claimed ? "checked" : ""} onchange="toggleClaimLoot(${rIdx}, '${poolKey}', ${idx})" />
+            <span class="lbl-txt">${escapeHTML(item.label)}<strong style="color:var(--accent);">${escapeHTML(item.dmSecret || "")}</strong></span>
+          </label>
+          <span class="code-tag" title="Player Claim Code">${escapeHTML(item.code)}</span>
+        </div>
+      `;
+    }
+
+    function renderDungeon() {
+      const savedMonSelections = {};
+      const savedTrapSelections = {};
+      const trapCatalog = getTrapCatalog();
+
+      dungeon.rooms.forEach((_, idx) => {
+        const monEl = document.getElementById(`addMonSelect_${idx}`);
+        if (monEl) savedMonSelections[idx] = monEl.value;
+        const trapEl = document.getElementById(`addTrapSelect_${idx}`);
+        if (trapEl) savedTrapSelections[idx] = trapEl.value;
+      });
+
+      const storyBox = document.getElementById("dungeonStoryBox");
+      if (dungeon.story) {
+        storyBox.style.display = "block";
+        storyBox.innerHTML = `<strong>${escapeHTML(dungeon.title)}:</strong> ${dungeon.story}`;
+      } else {
+        storyBox.style.display = "none";
+      }
+
+      const nPlayers = Math.max(1, parseInt(document.getElementById("numPlayers").value, 10) || 4);
+      const container = document.getElementById("roomsContainer");
+
+      container.innerHTML = dungeon.rooms.map((room, rIdx) => {
+        const hasCamo = room.monsters.some(m => m.curHP > 0 && m.trait && m.trait.isCamo);
+        const area = room.rect ? Math.max(1, (room.rect.w || 1) * (room.rect.h || 1)) : 20;
+        const spaceCap = Math.max(1, Math.floor(area / 4));
+        const aliveCount = room.monsters.filter(m => m.curHP > 0).length;
+        const roomMonsterXP = room.monsters.reduce((sum, m) => sum + getMonsterXP(m), 0);
+
+        const terrainBannerHTML = room.difficultTerrain
+          ? `<div class="terrain-banner sans">
+               <strong>🌊 Difficult Terrain (-2 MV):</strong> Movement is reduced by 2 sq unless flying (inherent trait / flight effect) or swimming. <strong>Swimming ties up both hands</strong> (no weapon, shield, or held torch in hand) unless a spell/effect allows otherwise[cite: 3].
+             </div>`
+          : "";
+
+        const trapsHTML = (room.traps || []).map((trap, tIdx) => {
+          const isArmed = trap.armedTurnsLeft !== null && !trap.resolved;
+          const cardClass = trap.resolved ? "resolved" : isArmed ? "armed-countdown" : "";
+          const statusBadge = trap.resolved
+            ? `<span style="font-weight:800; color:var(--muted);">[Cleared / Sprung]</span>`
+            : isArmed
+              ? `<span style="font-weight:900; color:#c05621;">⏳ PRIMED: ${trap.armedTurnsLeft} TURN(S) LEFT!</span>`
+              : (trap.checkAttr ? `<span style="font-weight:800; color:var(--accent);">[${escapeHTML(trap.checkAttr)}]</span>` : "");
+
+          const trigBtn = !trap.resolved
+            ? (trap.kind === "room_hazard" && !isArmed
+                ? `<button class="mini-btn" style="background:#c05621; color:#fff; border-color:#c05621;" onclick="armOrTriggerTrap(${rIdx}, ${tIdx})">⏳ Start Timer (${trap.countdownTurns}t)</button>`
+                : isArmed
+                  ? `<button class="mini-btn" style="background:var(--ink); color:#fff;" onclick="tickRoomTrap(${rIdx}, ${tIdx})">⏭ Tick (-1t)</button>`
+                  : `<button class="mini-btn" style="background:var(--accent); color:#fff; border-color:var(--accent);" onclick="armOrTriggerTrap(${rIdx}, ${tIdx})">💥 Trigger / Open</button>`)
+            : "";
+
+          const disarmBtn = (!trap.resolved && trap.checkAttr)
+            ? `<button class="mini-btn" onclick="disarmTrap(${rIdx}, ${tIdx})">🔓 Bypass</button>`
+            : "";
+
+          const xpSelector = `
+            <label style="display:inline-flex; align-items:center; gap:3px; margin:0; font-size:0.68rem;">
+              XP:
+              <select class="trap-xp-sel" onchange="setTrapXP(${rIdx}, ${tIdx}, this.value)">
+                ${[0, 1, 2, 3, 4, 5].map(v => `<option value="${v}" ${(trap.xp || 0) === v ? "selected" : ""}>${v}</option>`).join("")}
+              </select>
+            </label>`;
+
+          return `
+            <div class="trap-card ${cardClass} sans">
+              <div>
+                <div><strong>${escapeHTML(trap.title)}</strong> ${statusBadge}</div>
+                <div style="color:var(--muted); margin-top:2px;">${escapeHTML(trap.desc)}</div>
+              </div>
+              <div class="trap-actions">
+                ${xpSelector}
+                ${trigBtn}
+                ${disarmBtn}
+                <button class="mini-btn" style="border:none; background:transparent;" title="Remove entry" onclick="removeTrapFromRoom(${rIdx}, ${tIdx})">×</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const dropAttrs = `ondragover="handleMonsterGridDragOver(event, this)" ondragleave="handleMonsterGridDragLeave(this)" ondrop="handleMonsterGridDrop(event, ${rIdx})"`;
+
+        const monstersHTML = room.monsters.length > 0
+          ? `<div class="monster-grid" ${dropAttrs}>${room.monsters.map((mon, mIdx) => {
+              const isDead = mon.curHP <= 0;
+              const monXP = getMonsterXP(mon);
+              const wantedBtn = (mon.trait && mon.trait.isWanted)
+                ? `<button class="mini-btn" style="margin-top:4px; border-color:var(--gold); color:#7a5a17;" onclick="rollWantedBounty(${rIdx}, ${mIdx})">📜 Roll Wanted Bounty (2d6×Lvl)</button>`
+                : "";
+
+              return `
+                <div class="mon-card ${isDead ? "is-dead" : ""} ${mon.isElite ? "is-elite" : ""} sans"
+                     draggable="true"
+                     ondragstart="handleMonsterDragStart(event, ${rIdx}, ${mIdx})">
+                  <div>
+                    <div class="mon-top">
+                      <div class="mon-name">${isDead ? "💀 " : ""}${escapeHTML(mon.name)} <span class="xp-pill">${monXP} XP</span></div>
+                      <button class="mini-btn" style="border:none; background:transparent; color:var(--muted);" onclick="removeMonsterFromRoom(${rIdx}, ${mIdx})">×</button>
+                    </div>
+                    <div class="mon-stats" style="margin-top:4px;">
+                      <span>M:${mon.attrs.Mind}</span>
+                      <span>B:${mon.attrs.Body}</span>
+                      <span>R:${mon.attrs.Reflexes}</span>
+                      <span>S:${mon.attrs.Spirit}</span>
+                      <span>MV:${mon.mv}</span>
+                      <span>Dmg:${escapeHTML(mon.dmg)}</span>
+                    </div>
+                    ${mon.trait ? `<div class="mon-trait" style="margin-top:4px;">★ ${escapeHTML(mon.trait.id)}: <span style="font-weight:400; color:var(--ink);">${escapeHTML(mon.trait.text)}</span></div>` : ""}
+                    ${wantedBtn}
+                  </div>
+
+                  <div>
+                    <div class="hp-controls">
+                      <span style="font-size:0.8rem; font-weight:800;">HP: ${mon.curHP} / ${mon.maxHP}</span>
+                      <div class="hp-btns">
+                        <button class="mini-btn" onclick="adjustMonsterHP(${rIdx}, ${mIdx}, -1)">-1</button>
+                        <button class="mini-btn" onclick="adjustMonsterHP(${rIdx}, ${mIdx}, -2)">-2</button>
+                        <button class="mini-btn" onclick="adjustMonsterHP(${rIdx}, ${mIdx}, -5)">-5</button>
+                        <button class="mini-btn" onclick="adjustMonsterHP(${rIdx}, ${mIdx}, 1)">+1</button>
+                      </div>
+                    </div>
+                    <button class="atk-btn" style="margin-top:6px;" ${isDead ? "disabled" : ""} onclick="rollMonsterAttack(${rIdx}, ${mIdx})">
+                      ⚔️ Roll Attack (${mon.attackAttr} ≤ ${mon.attrs[mon.attackAttr]})
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}</div>`
+          : `<div class="empty-room-hint sans" ${dropAttrs}>No monsters in this area (Space cap: ${spaceCap} of ${area} sq). Drag a monster card here, click <strong>+ Monster</strong>, or click <strong>🎲 Regen Room</strong>.</div>`;
+
+        const visGP = room.visibleLoot.reduce((s, i) => s + i.gp, 0);
+        const hidGP = room.hiddenLoot.reduce((s, i) => s + i.gp, 0);
+
+        const lootSectionHTML = room.lootGenerated
+          ? `
+            <div class="loot-split-grid sans">
+              <div class="loot-box loot-visible">
+                <div class="loot-header">
+                  <strong style="color:var(--visible-border);">👁️ Visible (${visGP} gp — Dine &amp; Dash)</strong>
+                  <button class="mini-btn" title="Delete visible treasure" onclick="clearTreasurePool(${rIdx}, 'visibleLoot')">🗑️ Clear</button>
+                </div>
+                ${room.visibleLoot.length > 0
+                  ? room.visibleLoot.map((item, idx) => renderLootRow(rIdx, "visibleLoot", item, idx)).join("")
+                  : `<div style="color:var(--muted); font-style:italic;">Nothing lying out in plain sight.</div>`}
+              </div>
+
+              <div class="loot-box loot-hidden">
+                <div class="loot-header">
+                  <strong>💀 Carried / Hidden (${hidGP} gp)</strong>
+                  <span style="display:flex; gap:4px;">
+                    ${!room.hiddenRevealed
+                      ? `<button class="mini-btn" style="background:var(--gold); color:#fff; border-color:var(--gold);" onclick="revealRoomHiddenLoot(${rIdx})">🔓 Reveal</button>`
+                      : `<span style="font-size:0.71rem; color:var(--muted); font-weight:700; align-self:center;">Revealed</span>`
+                    }
+                    <button class="mini-btn" title="Delete hidden treasure" onclick="clearTreasurePool(${rIdx}, 'hiddenLoot')">🗑️ Clear</button>
+                  </span>
+                </div>
+                ${room.hiddenRevealed
+                  ? (room.hiddenLoot.length > 0
+                      ? room.hiddenLoot.map((item, idx) => renderLootRow(rIdx, "hiddenLoot", item, idx)).join("")
+                      : `<div style="color:var(--muted); font-style:italic;">Nothing extra hidden.</div>`)
+                  : `<div style="color:var(--muted); font-style:italic;">🔒 ${room.hiddenLoot.length} hidden/carried drop(s) (${hidGP} gp) — defeat monsters or pass Mind search.</div>`}
+              </div>
+            </div>`
+          : `<div class="loot-box loot-hidden sans" style="margin-top:12px;">
+               <div class="loot-header">
+                 <strong>🪙 Room Loot Not Yet Rolled</strong>
+                 <button class="mini-btn" style="background:var(--gold); color:#fff; border-color:var(--gold);" onclick="rollRoomLoot(${rIdx})">🪙 Roll Loot</button>
+               </div>
+             </div>`;
+
+        const exitsHTML = (room.exits && room.exits.length > 0)
+          ? `<div class="exits-bar sans">
+               <strong style="color:var(--muted);">Exits / Links:</strong>
+               ${room.exits.map(ex => {
+                 const isLocked = /lock|bar|secret/i.test(ex.doorState || "");
+                 return `<button class="exit-jump-btn ${isLocked ? "locked-exit" : ""}" onclick="jumpToRoom(${ex.targetIdx})">
+                           ${escapeHTML(ex.label)} (${escapeHTML(ex.doorState || "Open")})
+                         </button>`;
+               }).join("")}
+             </div>`
+          : "";
+
+        const summaryBadge = room.collapsed
+          ? `<span class="xp-pill">${aliveCount}/${room.monsters.length} alive • ${roomMonsterXP} XP • ${(room.traps || []).filter(t => !t.resolved).length} active trap(s)</span>`
+          : `<span class="xp-pill">${roomMonsterXP} XP total</span>`;
+
+        return `
+          <div class="room-card ${room.collapsed ? "is-collapsed" : ""}" id="roomCard_${rIdx}">
+            <div class="room-header sans">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <button class="mini-btn" title="Collapse or expand room" onclick="toggleRoomCollapse(${rIdx})">${room.collapsed ? "▸" : "▾"}</button>
+                <div class="room-title">${escapeHTML(room.title)}</div>
+                ${summaryBadge}
+                <button class="mini-btn" style="background:var(--ink); color:#fff;" onclick="rollRoomInitiative(${rIdx})">
+                  🎲 ${nPlayers}d6${hasCamo ? " (-3 Camo)" : ""}
+                </button>
+                <button class="mini-btn" title="Check if a monster in a connected area notices the noise and joins" onclick="checkReinforcements(${rIdx})">📣 Reinforcements</button>
+                <button class="mini-btn ${room.difficultTerrain ? "active-flag" : ""}" title="Toggle Difficult Terrain (-2 MV unless flying or swimming)" onclick="toggleDifficultTerrain(${rIdx})">
+                  🌊 Diff. Terrain
+                </button>
+                <button class="mini-btn" title="Regenerate this room's monsters, trap & loot independently" onclick="regenSingleRoom(${rIdx})">🎲 Regen Room</button>
+              </div>
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <select id="addMonSelect_${rIdx}" style="width:auto; padding:4px 6px; font-size:0.75rem;">
+                  ${GAME.monsters.map(m => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.name)} (${m.hp} HP)</option>`).join("")}
+                </select>
+                <button class="mini-btn" onclick="addMonsterToRoom(${rIdx})">+ Monster</button>
+                <select id="addTrapSelect_${rIdx}" style="width:auto; padding:4px 6px; font-size:0.75rem;">
+                  ${trapCatalog.map(t => `<option value="${escapeHTML(t.kind)}">${escapeHTML(t.title)}</option>`).join("")}
+                </select>
+                <button class="mini-btn" onclick="addTrapToRoom(${rIdx})">+ Trap/Lock</button>
+              </div>
+            </div>
+            <div class="room-body">
+              <div class="room-prompt">${escapeHTML(room.prompt)}</div>
+              ${room.mapNote ? `<div class="room-note-badge sans"><strong>Map Note:</strong> ${room.mapNote}</div>` : ""}
+              ${terrainBannerHTML}
+              ${trapsHTML ? `<div class="traps-wrap">${trapsHTML}</div>` : ""}
+              ${monstersHTML}
+              ${lootSectionHTML}
+              ${exitsHTML}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      Object.entries(savedMonSelections).forEach(([idx, val]) => {
+        const el = document.getElementById(`addMonSelect_${idx}`);
+        if (el && val) el.value = val;
+      });
+      Object.entries(savedTrapSelections).forEach(([idx, val]) => {
+        const el = document.getElementById(`addTrapSelect_${idx}`);
+        if (el && val) el.value = val;
+      });
+
+      autoSaveDungeon();
+    }
+
+    const DUNGEON_AUTOSAVE_KEY = "d6d_dm_autosave_v2";
+    const DUNGEON_ROSTER_KEY = "d6d_dm_roster_v2";
+
+    function getDungeonSnapshot() {
+      const logEntries = Array.from(document.querySelectorAll("#combatLog .log-entry"))
+        .slice(0, 40)
+        .map(el => el.innerHTML);
+      return {
+        savedAt: new Date().toLocaleString(),
+        title: dungeon.title || "Active Dungeon",
+        story: dungeon.story || "",
+        rooms: dungeon.rooms || [],
+        delveTurn,
+        shortRestsUsed,
+        initText: document.getElementById("initResult")?.textContent || "",
+        logEntries,
+        numPlayers: document.getElementById("numPlayers")?.value || "4",
+        partyLevel: document.getElementById("partyLevel")?.value || "1",
+        numRooms: document.getElementById("numRooms")?.value || "3",
+        bossMode: document.getElementById("bossMode")?.value || "scaled",
+        trapDensity: document.getElementById("trapDensity")?.value || "0.5"
+      };
+    }
+
+    function autoSaveDungeon() {
+      try {
+        localStorage.setItem(DUNGEON_AUTOSAVE_KEY, JSON.stringify(getDungeonSnapshot()));
+      } catch (e) {}
+    }
+
+    function applyDungeonSnapshot(snap, announceMsg = null) {
+      if (!snap || !Array.isArray(snap.rooms)) return;
+      dungeon = {
+        title: snap.title || "Loaded Dungeon",
+        story: snap.story || "",
+        rooms: snap.rooms
+      };
+      delveTurn = Math.max(1, parseInt(snap.delveTurn, 10) || 1);
+      shortRestsUsed = Math.max(0, Math.min(4, parseInt(snap.shortRestsUsed, 10) || 0));
+      if (document.getElementById("delveTurnVal")) document.getElementById("delveTurnVal").textContent = delveTurn;
+      if (snap.initText && document.getElementById("initResult")) document.getElementById("initResult").textContent = snap.initText;
+      if (snap.numPlayers && document.getElementById("numPlayers")) document.getElementById("numPlayers").value = snap.numPlayers;
+      if (snap.partyLevel && document.getElementById("partyLevel")) document.getElementById("partyLevel").value = snap.partyLevel;
+      if (snap.numRooms && document.getElementById("numRooms")) document.getElementById("numRooms").value = snap.numRooms;
+      if (snap.bossMode && document.getElementById("bossMode")) document.getElementById("bossMode").value = snap.bossMode;
+      if (snap.trapDensity && document.getElementById("trapDensity")) document.getElementById("trapDensity").value = snap.trapDensity;
+
+      if (Array.isArray(snap.logEntries) && snap.logEntries.length > 0 && document.getElementById("combatLog")) {
+        document.getElementById("combatLog").innerHTML = snap.logEntries.map(html => `<div class="log-entry">${html}</div>`).join("");
+      }
+      updateShortRestButton();
+      if (announceMsg) logMsg(announceMsg);
+      renderDungeon();
+    }
+
+    function getSavedDungeons() {
+      try { return JSON.parse(localStorage.getItem(DUNGEON_ROSTER_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveCurrentDungeon() {
+      const customName = document.getElementById("dungeonSaveNameInput")?.value.trim();
+      const snap = getDungeonSnapshot();
+      if (customName) {
+        snap.title = customName;
+        dungeon.title = customName;
+      }
+      const roster = getSavedDungeons();
+      const existingIdx = roster.findIndex(d => (d.title || "").toLowerCase() === (snap.title || "").toLowerCase());
+      if (existingIdx >= 0) roster[existingIdx] = snap;
+      else roster.unshift(snap);
+      try {
+        localStorage.setItem(DUNGEON_ROSTER_KEY, JSON.stringify(roster.slice(0, 20)));
+        renderSavedDungeons();
+        logMsg(`💾 Saved dungeon <strong>${escapeHTML(snap.title)}</strong> to browser roster.`);
+        autoSaveDungeon();
+      } catch (e) {
+        alert("Browser storage is full. Delete an old saved dungeon or export a .json snapshot instead.");
+      }
+    }
+
+    function loadSavedDungeon(idx) {
+      const roster = getSavedDungeons();
+      if (!roster[idx]) return;
+      applyDungeonSnapshot(roster[idx], `📂 Resumed <strong>${escapeHTML(roster[idx].title || "Dungeon")}</strong> (${escapeHTML(roster[idx].savedAt || "saved snapshot")}).`);
+    }
+
+    function deleteSavedDungeon(idx) {
+      const roster = getSavedDungeons();
+      roster.splice(idx, 1);
+      try { localStorage.setItem(DUNGEON_ROSTER_KEY, JSON.stringify(roster)); } catch (e) {}
+      renderSavedDungeons();
+    }
+
+    function renderSavedDungeons() {
+      const box = document.getElementById("savedDungeonList");
+      if (!box) return;
+      const roster = getSavedDungeons();
+      if (roster.length === 0) {
+        box.innerHTML = `<div class="log-entry" style="font-style:italic; color:var(--muted);">No saved dungeons yet.</div>`;
+        return;
+      }
+      box.innerHTML = roster.map((d, idx) => `
+        <div class="log-entry" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span style="cursor:pointer; font-weight:700;" onclick="loadSavedDungeon(${idx})">
+            ${escapeHTML(d.title || "Untitled")} <span style="font-weight:400; color:var(--muted);">(${(d.rooms || []).length} rm, T${d.delveTurn || 1})</span>
+          </span>
+          <span style="flex-shrink:0;">
+            <button class="mini-btn" style="padding:1px 5px;" onclick="loadSavedDungeon(${idx})">Load</button>
+            <button class="mini-btn" style="padding:1px 5px; border-color:var(--accent); color:var(--accent);" onclick="deleteSavedDungeon(${idx})">×</button>
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function exportDungeonJSON() {
+      const snap = getDungeonSnapshot();
+      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(snap.title || "d6_dungeon").toLowerCase().replace(/[^a-z0-9]+/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importDungeonJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.rooms)) {
+            applyDungeonSnapshot(parsed, `⬆ Imported dungeon <strong>${escapeHTML(parsed.title || "JSON Dungeon")}</strong>.`);
+          } else {
+            alert("Invalid dungeon JSON file.");
+          }
+        } catch {
+          alert("Could not parse dungeon JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    generateMerchant();
+    renderSavedDungeons();
+    try {
+      const savedDraft = localStorage.getItem(DUNGEON_AUTOSAVE_KEY);
+      const parsedDraft = savedDraft ? JSON.parse(savedDraft) : null;
+      if (parsedDraft && Array.isArray(parsedDraft.rooms) && parsedDraft.rooms.length > 0) {
+        applyDungeonSnapshot(parsedDraft, null);
+      } else {
+        buildDungeon();
+      }
+    } catch {
+      buildDungeon();
+    }
+  </script>
+</body>
+</html>
